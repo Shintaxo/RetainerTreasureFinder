@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — bounded Bell conversation and menu-label hotfix
+- Recognize the inventory menu row with the observed English Slots-filled numeric decoration; reject malformed counts and unrelated gil/market entries.
+- Handle the recognized, selected-retainer inventory Talk prompt with a single audited UI event cycle, after text/owner/input checks. No generic Talk clicking, no blind retries. Unsupported/unknown prompts fail closed.
+- Preserve all transfer, reserve, capacity, STOP and identity checks. Native movement remains opt-in; this correction still requires a bounded client scan check.
+
 ## 0.2.0 — compact item UI, performance and experimental Bell workflow
 - Icon/item/retainer/stock/quantity/net-unit/net-total table with direct quantity selection, filters, sorting and shared-budget summary totals.
 - Move persistent explanations/intent logs to tooltips, help and technical history; retain current blockers and explicit native consent.

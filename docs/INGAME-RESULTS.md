@@ -11,3 +11,6 @@ This supports those observed paths only, not blanket gameplay certification. No 
 ## 0.2.0 newly authorized scope — still unobserved in game
 Automatic Bell scan/navigation, combined-owner execution, compact table rendering and actual client FPS remain unobserved. Prior manual native success does not establish these new menu callbacks. Local build/fixtures test pure orchestration and regression paths, not the live game or server.
 A bounded check of the new navigation/performance path is justified by these specifically unobservable client interfaces. Do not restart the old manual round or claim every edge case was game-tested.
+
+## 0.2.0 Bell scan failure and 0.2.1 correction
+User screenshots show the scan waiting at the initial Talk step; a manual advance then exposed the inventory action with a dynamic occupancy suffix and an expected-entry error. The0.2.0 scan is therefore NOT accepted as successful.0.2.1 adds a guarded one-shot known-prompt Talk event cycle and bounded inventory-label decoration matching. No private screenshot, names or raw contents included. New correction is internally tested, not yet observed in-game.

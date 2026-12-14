@@ -23,3 +23,6 @@ Independent text-only design and implementation reviews were used; no reviewer e
 - Verify AtkValue string/availability types and dispatch navigation on framework thread. Lifecycle listeners are unregistered on dispose.
 - UI caches evaluations, draws row controls/icons only for visible table rows, and retains actionable blockers/consent while moving explanation/intent detail out of the main view.
 Parent added concrete production-linked regressions for these invariants. Remaining limitation: no universal atomic lock against external plugins or every possible manual interaction, and no new native Bell/gameplay certification.
+
+## 0.2.1 dialogue/menu correction review
+Independent text review found two gaps: a stale known prompt plus extra unknown visible text could authorize a Talk advance, and ignored-input time was counted toward stabilization. Corrected: exactly two nonempty visible texts (unique expected name and unique recognized prompt), no extra text; reset the stabilization clock while inputs are ignored. Added regressions for duplicates/extra unknown prompt. Character/selected owner, token/epoch and ownership are re-read between each event. Talk lifecycle setup/finalize registration is included. This review did not execute native callbacks or establish animation completion.

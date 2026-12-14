@@ -10,3 +10,6 @@
 - Universalis is community-supplied, bounded and potentially incomplete. Estimates are net proceeds after an assumed fee, not guaranteed profit/sales. Shared row totals are conservative allocations of one demand/reserve budget; a particular retainer may receive no allocation even if it holds the same item.
 - Allagan IPC is optional readiness only, not executable slot authority. No private-field reflection or other-plugin configuration writes.
 - Public experimental distribution is not official support. Third-party plugins can violate the FFXIV Terms of Service. No live installation has been performed by the assistant.
+
+## 0.2.1 narrow conversation support
+The observed English inventory Talk prompt is the only independently recognized Talk text in this hotfix. Exact selected-name plus exact prompt must be the only nonempty visible Talk text; inputs must remain enabled for one second. Unknown/farewell/localized prompts and unexpected extra visible text abort rather than guessing. Stable text/input is not a native animation-completion flag. Corrected Talk/menu behavior still needs a bounded client scan observation.

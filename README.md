@@ -1,4 +1,4 @@
-# Retainer Treasure Finder — experimental build 0.2.0
+# Retainer Treasure Finder — experimental build 0.2.1
 
 **The 0.1.2 pilot supplied successful dry-run and native NQ transfer/split receipts plus user acceptance. New 0.2.0 Bell navigation is NOT yet validated in-game.** Third-party plugins can violate the FFXIV Terms of Service; no safe or official support is promised.
 
@@ -43,3 +43,6 @@ Diagnostic export is explicit and stays in the plugin configuration directory. I
 .NET10 SDK and Dalamud.NET.Sdk15.0.0; set DALAMUD_HOME to official API15 build reference DLL directory. Run dotnet build RetainerTreasureFinder -c Release and dotnet run --project Tests -c Release. Tests link the ACTUAL plugin analysis, reserve, planner/executor and HTTP source files, with fake game IO and a tiny configuration-interface stub. Fixture success is NOT evidence of native gameplay compatibility. See docs/SOURCE-AUDIT.md, docs/INTERNAL-ACCEPTANCE.md and docs/KNOWN-LIMITATIONS.md.
 
 Original implementation is MIT (LICENSE). No code copied from the audited plugins; no third-party binaries redistributed in the test ZIP. Runtime Dalamud/FFXIVClientStructs/Lumina dependencies are supplied by the user's Dalamud installation, not by this package. Source audit documents upstream licenses; no legal guarantee about every possible derivative integration.
+
+### Bell hotfix0.2.1
+The observed English inventory Talk prompt is advanced only for the selected retainer after independent visible-text and input checks. Dynamic English Slots-filled counts are matched with a strict0..175 bound. Unknown conversations/localized decorations abort instead of guessing. No generic Talk/Yesno confirmation. The new fix is fixture/build tested, not yet observed in-game.

@@ -1,13 +1,13 @@
 namespace RetainerTreasureFinder;
-public enum BellStage { Transition,List,Menu,Inventory }
-public sealed record BellView(ulong Character,ulong[] Roster,ulong Active,BellStage Stage,nint Token,long Epoch=0);
+public enum BellStage { Transition,List,Menu,Inventory,Talk }
+public sealed record BellView(ulong Character,ulong[] Roster,ulong Active,BellStage Stage,nint Token,long Epoch=0,bool DialogueOwned=false,bool DialogueReady=false);
 public interface IBellBridge {
- BellView Observe(); void Select(BellView expected,ulong owner);void OpenInventory(BellView expected);void CloseInventory(BellView expected);void LeaveRetainer(BellView expected);
+ BellView Observe(); void Select(BellView expected,ulong owner);void OpenInventory(BellView expected);void CloseInventory(BellView expected);void LeaveRetainer(BellView expected);void AdvanceTalk(BellView expected);
 }
 // All UI requests are one-shot. A timeout ends the run without navigation cleanup or retry.
 public sealed class BellController(IBellBridge nav,IGameBridge game,TransferController transfers,Configuration config,Action<Live> remember,Func<DateTimeOffset>? clock=null) {
  DateTimeOffset Now=>clock?.Invoke()??DateTimeOffset.UtcNow;
- BellView? origin;WithdrawalPlan? plan;ulong[] owners=[];int index;bool dry,stopping;DateTimeOffset deadline,stableSince;string fingerprint="",haltReason="";nint openedInventory;long inventoryEpoch;
+ BellView? origin;WithdrawalPlan? plan;ulong[] owners=[];int index;bool dry,stopping;DateTimeOffset deadline,stableSince;string fingerprint="",haltReason="";nint openedInventory;long inventoryEpoch;bool talkAdvanced;nint talkToken;long talkEpoch;
  public bool Running{get;private set;}public string Phase{get;private set;}="idle";public string Status{get;private set;}="";public int Completed{get;private set;}public int Total=>owners.Length;
  public bool StartScan(bool paused)=>Start(null,true,paused);
  public bool StartPlan(WithdrawalPlan approved,bool dryRun,bool paused)=>Start(approved,dryRun,paused);
@@ -19,7 +19,7 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  if(approved!=null){var bags=Analysis.Unique(config.Snapshots,v.Character).Single(s=>s.Owner==v.Character);if(bags.Slots.Count(s=>s.ItemId==0)<approved.Owners.Sum(o=>o.Picks.Length))throw new InvalidOperationException("Gesamtplan benötigt einen freien Spielerplatz pro Teilstack");}
  origin=v;plan=approved==null?null:approved with{Owners=approved.Owners.Select(o=>o with{Picks=o.Picks.ToArray()}).ToArray()};owners=approved==null?v.Roster.ToArray():approved.Owners.Select(o=>o.Owner).ToArray();index=0;Completed=0;openedInventory=0;haltReason="";dry=dryRun;stopping=false;Running=true;Enter("select");return true;
  }catch(Exception ex){Finish("Abgelehnt: "+ex.Message);return false;}}
- void Enter(string phase){Phase=phase;deadline=Now.AddSeconds(20);var label=phase switch{"select"=>"Retainer öffnen","menu"=>"Menü abwarten","capture"=>"Bestand lesen","transfer"=>"Items entnehmen","exit"=>"Inventar schließen","return"=>"Zur Retainerliste",_=>phase};Status=$"{(plan==null?"Einlesen":"Entnahme")}: {Completed}/{Total} Retainer · {label}";}
+ void Enter(string phase){talkAdvanced=false;talkToken=0;Phase=phase;deadline=Now.AddSeconds(20);var label=phase switch{"select"=>"Retainer öffnen","menu"=>"Menü abwarten","capture"=>"Bestand lesen","transfer"=>"Items entnehmen","exit"=>"Inventar schließen","return"=>"Zur Retainerliste",_=>phase};Status=$"{(plan==null?"Einlesen":"Entnahme")}: {Completed}/{Total} Retainer · {label}";}
  public void Stop(){if(!Running)return;stopping=true;transfers.Stop();if(!transfers.Running)Finish("Gestoppt; keine weiteren Menüaktionen");}
  public void Tick(){if(!Running)return;try{
  if(stopping){if(transfers.Running)transfers.Tick();else Finish(haltReason==""?"Gestoppt; laufenden Vorgang abgeglichen":haltReason+"; laufenden Vorgang abgeglichen");return;}
@@ -30,7 +30,7 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  if(v.Stage==BellStage.Menu||v.Stage==BellStage.Inventory){if(v.Active!=owner)throw new InvalidOperationException("Unerwarteter Retainer geöffnet");}
  switch(Phase){
  case "select":if(v.Stage!=BellStage.List)throw new InvalidOperationException("Retainerliste nicht mehr geöffnet");nav.Select(v,owner);Enter("menu");break;
- case "menu":if(v.Stage==BellStage.Menu){nav.OpenInventory(v);openedInventory=0;fingerprint="";Enter("capture");}else if(v.Stage!=BellStage.Transition&&v.Stage!=BellStage.List)throw new InvalidOperationException("Unerwartetes Menü");break;
+ case "menu":if(v.Stage==BellStage.Talk){HandleTalk(v,owner);break;}if(v.Stage==BellStage.Menu){nav.OpenInventory(v);openedInventory=0;fingerprint="";Enter("capture");}else if(v.Stage!=BellStage.Transition&&v.Stage!=BellStage.List)throw new InvalidOperationException("Unerwartetes Menü");break;
  case "capture":
  if(v.Stage==BellStage.Inventory){if(openedInventory==0){openedInventory=v.Token;inventoryEpoch=v.Epoch;}else if(openedInventory!=v.Token||inventoryEpoch!=v.Epoch)throw new InvalidOperationException("Inventar-UI ersetzt");Live live;try{live=game.Read();}catch(InvalidOperationException){break;}
  if(live.Player.Character!=origin.Character||live.Retainer.Owner!=owner)throw new InvalidOperationException("Bestandsidentität geändert");
@@ -47,8 +47,13 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  }else if(openedInventory!=0||v.Stage!=BellStage.Transition&&v.Stage!=BellStage.Menu)throw new InvalidOperationException("Inventar unerwartet geschlossen");break;
  case "transfer":if(v.Stage!=BellStage.Inventory||v.Token!=openedInventory||v.Epoch!=inventoryEpoch)throw new InvalidOperationException("Inventar während Entnahme geschlossen");transfers.Tick();if(!transfers.Running){if(transfers.Status!="Entnahme abgeschlossen")throw new InvalidOperationException(transfers.Status);nav.CloseInventory(v);Enter("exit");}else deadline=Now.AddSeconds(20);break;
  case "exit":if(v.Stage==BellStage.Menu){nav.LeaveRetainer(v);Enter("return");}else if(v.Stage!=BellStage.Inventory&&v.Stage!=BellStage.Transition)throw new InvalidOperationException("Unerwarteter Rückweg");break;
- case "return":if(v.Stage==BellStage.List){Completed++;index++;if(index==owners.Length)Finish(plan==null?"Alle Retainer erfasst":dry?"Gesamt-Dry-run bestanden":"Entnahmeliste abgeschlossen");else Enter("select");}else if(v.Stage!=BellStage.Menu&&v.Stage!=BellStage.Transition)throw new InvalidOperationException("Rückkehr zur Liste unterbrochen");break;
+ case "return":if(v.Stage==BellStage.Talk){HandleTalk(v,owner);break;}if(v.Stage==BellStage.List){Completed++;index++;if(index==owners.Length)Finish(plan==null?"Alle Retainer erfasst":dry?"Gesamt-Dry-run bestanden":"Entnahmeliste abgeschlossen");else Enter("select");}else if(v.Stage!=BellStage.Menu&&v.Stage!=BellStage.Transition)throw new InvalidOperationException("Rückkehr zur Liste unterbrochen");break;
  }
  }catch(Exception ex){transfers.Stop();haltReason="Abbruch: "+ex.Message;if(transfers.Running){stopping=true;Phase="reconcile";Status=haltReason+"; nur laufenden Vorgang abgleichen";}else Finish(haltReason);}}
+ void HandleTalk(BellView v,ulong owner){
+ if(v.Active!=owner||!v.DialogueOwned)throw new InvalidOperationException("Gespräch gehört nicht zum gewählten Retainer");
+ if(talkAdvanced){if(talkToken!=v.Token||talkEpoch!=v.Epoch)throw new InvalidOperationException("Gespräch ersetzt; kein erneuter Aufruf");return;}
+ if(!v.DialogueReady)return;talkAdvanced=true;talkToken=v.Token;talkEpoch=v.Epoch;nav.AdvanceTalk(v);
+ }
  void Finish(string status){Running=false;Phase="idle";Status=status;}
 }
