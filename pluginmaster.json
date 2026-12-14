@@ -3,7 +3,7 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
-    "AssemblyVersion": "0.1.1.0",
+    "AssemblyVersion": "0.1.2.0",
     "Description": "Experimental retainer inventory analysis and explicitly confirmed withdrawals. No selling or listings. Third-party plugins may violate FFXIV Terms of Service. In-game validation pending.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Shintaxo/RetainerTreasureFinder",
@@ -19,12 +19,12 @@
     "LoadPriority": 0,
     "Punchline": "Review retainer stock, reserves and estimated sale proceeds.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.1/RetainerTreasureFinder-0.1.1.zip",
-    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.1/RetainerTreasureFinder-0.1.1.zip",
-    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.1/RetainerTreasureFinder-0.1.1.zip",
-    "LastUpdate": 1797270182,
+    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.2/RetainerTreasureFinder-0.1.2.zip",
+    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.2/RetainerTreasureFinder-0.1.2.zip",
+    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.2/RetainerTreasureFinder-0.1.2.zip",
+    "LastUpdate": 1797280285,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "Changelog": "Experimental public build; in-game validation pending. Dry-run ON, native movement OFF by default. Metadata-only distribution revision of the0.1.0 pilot; one bundled game test remains outstanding. Requires empty bag slots; partial split unvalidated. Third-party plugins may violate FFXIV Terms of Service."
+    "Changelog": "0.1.2: Exact retainer capture/unknown/stale counts and blocking reasons. Clears obsolete capture warnings after success. Idle STOP no longer claims a pending action and preserves dry-run/unknown-outcome results. Empty snapshot objects remain unsafe. 69 automated checks; partial read-only pilot observations only. Native withdrawal/split still unvalidated; Dry-run default ON, no relaxed reserves or blind retries. Continue the SAME bundled pilot round."
   }
 ]
