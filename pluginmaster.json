@@ -3,8 +3,8 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
-    "AssemblyVersion": "0.1.2.0",
-    "Description": "Experimental retainer inventory analysis and explicitly confirmed withdrawals. No selling or listings. Third-party plugins may violate FFXIV Terms of Service. In-game validation pending.",
+    "AssemblyVersion": "0.2.0.0",
+    "Description": "Retainer inventory analysis, item icons, net-proceeds filters and confirmed withdrawals. Experimental Bell scan and cross-retainer navigation require client validation. No selling or listings. Third-party plugins may violate FFXIV Terms of Service.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Shintaxo/RetainerTreasureFinder",
     "Tags": [
@@ -19,12 +19,12 @@
     "LoadPriority": 0,
     "Punchline": "Review retainer stock, reserves and estimated sale proceeds.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.2/RetainerTreasureFinder-0.1.2.zip",
-    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.2/RetainerTreasureFinder-0.1.2.zip",
-    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.1.2/RetainerTreasureFinder-0.1.2.zip",
-    "LastUpdate": 1797280285,
+    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.0/RetainerTreasureFinder-0.2.0.zip",
+    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.0/RetainerTreasureFinder-0.2.0.zip",
+    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.0/RetainerTreasureFinder-0.2.0.zip",
+    "LastUpdate": 1797285601,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "Changelog": "0.1.2: Exact retainer capture/unknown/stale counts and blocking reasons. Clears obsolete capture warnings after success. Idle STOP no longer claims a pending action and preserves dry-run/unknown-outcome results. Empty snapshot objects remain unsafe. 69 automated checks; partial read-only pilot observations only. Native withdrawal/split still unvalidated; Dry-run default ON, no relaxed reserves or blind retries. Continue the SAME bundled pilot round."
+    "Changelog": "0.2.0: Compact icon/item/quantity/net-price table, direct quantity selection, proceeds/volume filters and sorting. Cached analysis and clipped rows address per-frame CPU cost; client FPS remains unmeasured. Explicit experimental Bell scan and confirmed cross-retainer withdrawals with shared budgets, lifecycle guards, STOP/drain and no unknown-result retries. 99 automated checks. Previous manual NQ transfer/split accepted; NEW Bell navigation needs client validation. Simulation default ON, native consent OFF. No sales/listings/gil actions."
   }
 ]
