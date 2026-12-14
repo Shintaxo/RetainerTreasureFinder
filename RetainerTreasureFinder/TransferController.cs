@@ -21,7 +21,7 @@ public sealed class TransferController(IGameBridge bridge,Configuration config,A
  if(dryRun){foreach(var p in selected)Log(p,"Dry-run",0,"Geprüft; keine Itembewegung");Status="Dry-run bestanden — keine Bewegung";return true;}
  character=live.Player.Character;owner=live.Retainer.Owner;queue.Clear();spent.Clear();foreach(var p in selected)queue.Enqueue(p);stopping=false;Running=true;Phase="ready";Status="Bestätigt; serielle Entnahme";return true;
  }catch(Exception ex){Status="Abgelehnt: "+ex.Message;return false;}}
- public void Stop(){stopping=true;queue.Clear();if(Phase=="ready")Finish("Gestoppt");else Status="Stopp angefordert — laufende Aktion nur noch abgleichen";}
+ public void Stop(){if(!Running)return;stopping=true;queue.Clear();if(Phase=="ready")Finish("Gestoppt");else Status="Stopp angefordert — laufende Aktion nur noch abgleichen";}
  public void Tick(){if(!Running)return;try{
  var live=bridge.Read();remember(live);
  if(live.Player.Character!=character||live.Retainer.Owner!=owner)throw new InvalidOperationException("Charakter/Retainer gewechselt; keine weitere Aktion");

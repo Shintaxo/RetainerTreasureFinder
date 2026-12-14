@@ -1,6 +1,6 @@
 namespace RetainerTreasureFinder;
 public static class Analysis {
- public static bool Fresh(StockSnapshot s,DateTimeOffset now,int minutes)=>s.Character!=0&&s.Owner!=0&&s.Slots.All(x=>x.Quantity>=0&&x.Quantity<=9999&&(x.ItemId==0?x.Quantity==0:x.Quantity>0))&&s.Updated<=now.AddSeconds(5)&&now-s.Updated<TimeSpan.FromMinutes(minutes)&&s.Slots.GroupBy(x=>(x.Container,x.Slot)).All(x=>x.Count()==1);
+ public static bool Fresh(StockSnapshot s,DateTimeOffset now,int minutes)=>s.Character!=0&&s.Owner!=0&&s.Slots.Count>0&&s.Slots.All(x=>x.Quantity>=0&&x.Quantity<=9999&&(x.ItemId==0?x.Quantity==0:x.Quantity>0))&&s.Updated<=now.AddSeconds(5)&&now-s.Updated<TimeSpan.FromMinutes(minutes)&&s.Slots.GroupBy(x=>(x.Container,x.Slot)).All(x=>x.Count()==1);
  public static List<StockSnapshot> Unique(IEnumerable<StockSnapshot> input,ulong character)=>input.Where(x=>x.Character==character).GroupBy(x=>x.Owner).Select(g=>g.OrderByDescending(x=>x.Updated).First()).ToList();
  public static int Available(IEnumerable<StockSnapshot> input,ulong character,uint id,Configuration c,DateTimeOffset now){
  var stocks=Unique(input,character);if(stocks.Count==0||stocks.Any(s=>!Fresh(s,now,c.StockMaxAgeMinutes))||c.Blacklist.Contains(id))return 0;

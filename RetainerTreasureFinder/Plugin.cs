@@ -13,7 +13,8 @@ public sealed class Plugin : IDalamudPlugin {
  readonly Configuration config;readonly GameBridge bridge;readonly TransferController transfers;readonly UniversalisClient api=new();readonly CancellationTokenSource lifetime=new();
  readonly ConcurrentQueue<Action> completed=new();readonly Dictionary<(int,int),int> selected=new();
  Dictionary<uint,Market> market=new();List<Pick> confirmation=new();Live? latest;bool open=true,confirmOpen,dry=true,experimental,automationPaused,fetching,disposed;
- string message="Retainer manuell öffnen. Keine ungeöffneten Bestände werden fernabgefragt.",filter="";int itemSetting,reserveSetting;DateTimeOffset nextScan,stableSince,nextSave;ulong stableOwner,confirmationCharacter,confirmationOwner;string stableFingerprint="";
+ readonly CaptureProgress capture=new();
+ string message="",filter="";int itemSetting,reserveSetting;DateTimeOffset nextScan,stableSince,nextSave;ulong stableOwner,confirmationCharacter,confirmationOwner;string stableFingerprint="";
  public Plugin(IDalamudPluginInterface pluginInterface,ICommandManager commandManager,IFramework fw,IPlayerState state,IGameGui gameGui,IDataManager data,IPluginLog pluginLog){
  pi=pluginInterface;commands=commandManager;framework=fw;player=state;log=pluginLog;config=pi.GetPluginConfig() as Configuration??new();
  config.MinimumUnit=Math.Max(0,config.MinimumUnit);config.MinimumTotal=Math.Max(0,config.MinimumTotal);config.MaximumQuantity=Math.Clamp(config.MaximumQuantity,1,9999);config.StockMaxAgeMinutes=Math.Clamp(config.StockMaxAgeMinutes,1,120);config.MarketMaxAgeHours=Math.Clamp(config.MarketMaxAgeHours,1,72);config.TaxRate=Math.Clamp(config.TaxRate,0,0.2);
@@ -25,23 +26,23 @@ public sealed class Plugin : IDalamudPlugin {
  void Save()=>pi.SavePluginConfig(config);
  void Remember(Live live){
  foreach(var id in live.KnownRetainers)if(!config.Snapshots.Any(s=>s.Character==live.Player.Character&&s.Owner==id))config.Snapshots.Add(new(live.Player.Character,id,"Unopened retainer",DateTimeOffset.MinValue,new()));
- foreach(var s in new[]{live.Player,live.Retainer}){config.Snapshots.RemoveAll(x=>x.Character==s.Character&&x.Owner==s.Owner);config.Snapshots.Add(s);}latest=live;
+ foreach(var s in new[]{live.Player,live.Retainer}){config.Snapshots.RemoveAll(x=>x.Character==s.Character&&x.Owner==s.Owner);config.Snapshots.Add(s);}latest=live;capture.Ready();
  }
  void Update(IFramework _){
  while(completed.TryDequeue(out var action))action();
  if(transfers.Running){transfers.Tick();nextScan=DateTimeOffset.UtcNow.AddSeconds(1);return;}
  if(DateTimeOffset.UtcNow<nextScan)return;nextScan=DateTimeOffset.UtcNow.AddMilliseconds(500);
  try{var live=bridge.Read();var fingerprint=string.Join(';',live.Retainer.Slots.Select(s=>$"{s.Container}:{s.Slot}:{s.ItemId}:{s.Hq}:{s.Quantity}"));
- if(stableOwner!=live.Retainer.Owner||fingerprint!=stableFingerprint){selected.Clear();confirmOpen=false;confirmation.Clear();stableOwner=live.Retainer.Owner;stableFingerprint=fingerprint;stableSince=DateTimeOffset.UtcNow;latest=null;return;}
+ if(stableOwner!=live.Retainer.Owner||fingerprint!=stableFingerprint){selected.Clear();confirmOpen=false;confirmation.Clear();stableOwner=live.Retainer.Owner;stableFingerprint=fingerprint;stableSince=DateTimeOffset.UtcNow;latest=null;capture.Stabilizing();return;}
  if(DateTimeOffset.UtcNow-stableSince<TimeSpan.FromSeconds(2))return;
  Remember(live);if(DateTimeOffset.UtcNow>=nextSave){Save();nextSave=DateTimeOffset.UtcNow.AddSeconds(15);}
- }catch(Exception ex){latest=null;stableOwner=0;selected.Clear();confirmOpen=false;message=ex.Message;}
+ }catch(Exception ex){latest=null;stableOwner=0;selected.Clear();confirmOpen=false;capture.Block(ex.Message);}
  }
  void Draw(){
  if(!open)return;ImGui.SetNextWindowSize(new Vector2(1020,760),ImGuiCond.FirstUseEver);if(!ImGui.Begin("Retainer Treasure Finder — experimental",ref open)){ImGui.End();return;}
  ImGui.TextWrapped("Nur prüfen und ausdrücklich bestätigte Entnahme. Keine Verkäufe/Marktangebote. Drittanbieter-Plugins können gegen die FFXIV-Nutzungsbedingungen verstoßen.");
  ImGui.TextWrapped(transfers.Status);if(ImGui.Button("STOP — keine weiteren Bewegungen")){transfers.Stop();confirmation.Clear();confirmOpen=false;}ImGui.SameLine();if(ImGui.Button("Diagnose exportieren"))Export();
- ImGui.TextWrapped(message);ImGui.TextDisabled(bridge.AllaganStatus());
+ ImGui.TextWrapped(capture.Message);if(message!="")ImGui.TextWrapped(message);ImGui.TextDisabled(bridge.AllaganStatus());
  ImGui.BeginDisabled(transfers.Running);
  ImGui.Checkbox("Dry-run (keine Itembewegung)",ref dry);
  ImGui.Checkbox("Experimentelle native Entnahme für diesen Test freigeben (nicht ingame validiert)",ref experimental);
@@ -63,11 +64,14 @@ public sealed class Plugin : IDalamudPlugin {
  if(ImGui.Button(fetching?"Marktabfrage läuft…":"Heimatwelt-Marktdaten abrufen")&&!fetching)FetchMarket();
  ImGui.TextWrapped("Geschätzter Erlös nach angenommener Gebühr. 7-Tage-Verkäufe; konservatives 3-Tage-Absatzlimit. NQ/HQ getrennt. Reserven gelten gemeinsam je Basis-Item. Gleiche Items mehrerer Retainer teilen dasselbe Budget, nicht addieren.");
  if(!player.IsLoaded)return;
+ var coverage=InventoryCoverage.Assess(config.Snapshots,player.ContentId,config,DateTimeOffset.UtcNow);ImGui.TextWrapped(coverage.Summary);
+ if(!coverage.Ready)ImGui.TextWrapped(coverage.BlockingReason);
  var rows=Analysis.Candidates(config.Snapshots,player.ContentId,player.HomeWorld.RowId,market,config,DateTimeOffset.UtcNow);
- if(rows.Count==0)ImGui.TextWrapped("Keine hinreichend abgesicherten Vorschläge. Bestände aller eigenen Retainer erfassen, Datenalter und Filter prüfen. Keine automatische Entnahmeauswahl.");
+ if(rows.Count==0&&coverage.Ready)ImGui.TextWrapped(market.Count==0?"Bestände vollständig. Jetzt Heimatwelt-Marktdaten abrufen.":"Bestände vollständig, aber kein Item erfüllt aktuell Preis-, Absatz- und Reservefilter. Keine automatische Entnahmeauswahl.");
  foreach(var c in rows){ImGui.Separator();ImGui.Text($"{c.Name} {(c.Key.Hq?"HQ":"NQ")} — {c.Stock.Name}");ImGui.TextWrapped($"Bestand {c.Total}, max. entnehmbar {c.Available}; geschätzter Erlös {c.Estimate.Unit:N0}/Stück, {c.Estimate.Unit*c.Available:N0} Gil gesamt. {c.Estimate.Daily:F1} Stück/Tag im Sample. Sicherheit {c.Estimate.Confidence}, {c.Estimate.Samples} Verkäufe.");ImGui.TextWrapped($"Bestand {Age(c.Stock.Updated)}, Markt {Age(c.Estimate.Uploaded)}. {c.Estimate.Note}");}
  }
  void DrawStock(){
+ var coverage=InventoryCoverage.Assess(config.Snapshots,player.ContentId,config,DateTimeOffset.UtcNow);ImGui.TextWrapped(coverage.Summary);if(!coverage.Ready)ImGui.TextWrapped(coverage.BlockingReason);
  ImGui.InputText("Item filtern",ref filter,100);
  foreach(var s in Analysis.Unique(config.Snapshots,player.ContentId))ImGui.TextWrapped($"{s.Name}: {(s.Owner==s.Character?"Spielerinventar":"Retainer")}, {Age(s.Updated)}{(Analysis.Fresh(s,DateTimeOffset.UtcNow,config.StockMaxAgeMinutes)?"":" — UNBEKANNT/VERALTET")}");
  if(latest==null){ImGui.TextWrapped("Geöffnetes Retainerinventar noch nicht stabil/vollständig verfügbar.");return;}
@@ -103,7 +107,7 @@ public sealed class Plugin : IDalamudPlugin {
  static string Age(DateTimeOffset? t)=>t==null||t==DateTimeOffset.MinValue?"unbekannt":$"{Math.Max(0,(DateTimeOffset.UtcNow-t.Value).TotalMinutes):F0} Min. alt";
  void Export(){try{
  var salt=RandomNumberGenerator.GetBytes(32);string Pseudo(ulong id)=>Convert.ToHexString(SHA256.HashData(salt.Concat(Encoding.UTF8.GetBytes(id.ToString())).ToArray()))[..12];
- var report=new {schema=1,version="0.1.1",inGameValidation="not yet reported",framework=typeof(IDalamudPlugin).Assembly.GetName().Version?.ToString(),state=transfers.Phase,status=transfers.Status,captureMessage=message,bridgeHealth=bridge.Diagnostics(),dryRun=dry,nativeOptIn=experimental,automationPaused,homeWorld=player.IsLoaded?player.HomeWorld.RowId:0,inventory=config.Snapshots.Select(s=>new{character=Pseudo(s.Character),owner=Pseudo(s.Owner),updated=s.Updated,slots=s.Slots.Select(x=>new{x.Container,x.Slot,x.ItemId,x.Hq,x.Quantity,x.Eligible})}),reserves=config.Reserves,blacklist=config.Blacklist,markets=market.Values.Select(m=>new{m.World,m.ItemId,m.Fetched,m.Uploaded,sales=m.Sales,listings=m.Listings,m.Truncated}),previousRun=config.LastRunState,receipts=transfers.Receipts};
+ var report=new {schema=1,version="0.1.2",inGameValidation="Export is an observation, not native transfer certification",framework=typeof(IDalamudPlugin).Assembly.GetName().Version?.ToString(),state=transfers.Phase,status=transfers.Status,captureMessage=capture.Message,captureState=capture.Phase,notification=message,coverage=InventoryCoverage.Assess(config.Snapshots,player.ContentId,config,DateTimeOffset.UtcNow),filters=new{config.MinimumUnit,config.MinimumTotal,config.MaximumQuantity,config.StockMaxAgeMinutes,config.MarketMaxAgeHours,config.TaxRate},bridgeHealth=bridge.Diagnostics(),dryRun=dry,nativeOptIn=experimental,automationPaused,homeWorld=player.IsLoaded?player.HomeWorld.RowId:0,inventory=config.Snapshots.Select(s=>new{character=Pseudo(s.Character),owner=Pseudo(s.Owner),updated=s.Updated,slots=s.Slots.Select(x=>new{x.Container,x.Slot,x.ItemId,x.Hq,x.Quantity,x.Eligible})}),reserves=config.Reserves,blacklist=config.Blacklist,markets=market.Values.Select(m=>new{m.World,m.ItemId,m.Fetched,m.Uploaded,sales=m.Sales,listings=m.Listings,m.Truncated}),previousRun=config.LastRunState,receipts=transfers.Receipts};
  var path=Path.Combine(pi.GetPluginConfigDirectory(),"rtf-diagnostics-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+".json");File.WriteAllText(path,JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));message="Diagnose im Plugin-Konfigurationsordner gespeichert: "+Path.GetFileName(path)+". Keine Namen, Zugangsdaten oder persistenten Charakter-IDs im Export.";
  }catch(Exception ex){log.Error(ex,"RTF diagnostic export failed");message="Diagnoseexport fehlgeschlagen";}}
  public void Dispose(){if(disposed)return;disposed=true;lifetime.Cancel();transfers.Stop();framework.Update-=Update;pi.UiBuilder.Draw-=Draw;pi.UiBuilder.OpenConfigUi-=Show;pi.UiBuilder.OpenMainUi-=Show;commands.RemoveHandler("/rtf");Save();api.Dispose();lifetime.Dispose();}

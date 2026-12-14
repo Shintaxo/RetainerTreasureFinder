@@ -7,7 +7,7 @@ public sealed class UniversalisClient : IDisposable {
  readonly SemaphoreSlim gate=new(1,1);
  readonly Dictionary<(uint,uint),Market> cache=new();
  DateTimeOffset next=DateTimeOffset.MinValue;
- public UniversalisClient(HttpMessageHandler? handler=null){http=handler==null?new HttpClient():new HttpClient(handler);http.Timeout=TimeSpan.FromSeconds(25);http.DefaultRequestHeaders.UserAgent.ParseAdd("RetainerTreasureFinder/0.1.1");}
+ public UniversalisClient(HttpMessageHandler? handler=null){http=handler==null?new HttpClient():new HttpClient(handler);http.Timeout=TimeSpan.FromSeconds(25);http.DefaultRequestHeaders.UserAgent.ParseAdd("RetainerTreasureFinder/0.1.2");}
  public async Task<Dictionary<uint,Market>> Fetch(uint world,IEnumerable<uint> ids,CancellationToken ct){
  if(world==0) throw new ArgumentException("Home world unknown");
  await gate.WaitAsync(ct);try{

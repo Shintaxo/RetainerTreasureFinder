@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.2 — diagnostic-driven clarity and idle-stop correction
+- Show exact fresh/known retainer counts, unopened and stale counts, and the next required capture step instead of a generic empty-results message.
+- Keep capture status separate from other notifications; a successful stable capture clears an obsolete dialog/context-menu warning.
+- Stop while idle is a no-op, preserving dry-run results and unknown-outcome warnings; active-action stop/reconciliation remains unchanged.
+- Empty snapshot objects are never fresh inventory authority; real empty containers still have their full physical slot rows.
+- Diagnostic export adds coverage and filter thresholds without names or raw owner IDs.
+- No relaxed reserves/freshness guards, no native transfer changes, no automatic retainer switching. Read-only pilot observations supplied; native movement remains unvalidated.
+
+## 0.1.1
+Public source/release metadata and sanitized build paths for the0.1.0 pilot. Canonical installer/update location is the existing Shintaxo/FFXIV-Plugins combined feed.

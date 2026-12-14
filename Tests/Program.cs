@@ -61,6 +61,27 @@ Check(!InventoryLayout.ValidContainer(10000,35,true,true)&&!InventoryLayout.Vali
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();Check(!t.Start([pick with{Quantity=10},new(10000,1,new(10,true),15,30,"HQ")],true,false,1,2),"NQ and HQ picks share one reserve budget");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick with{Quantity=10},new(10000,1,new(10,true),10,30,"HQ")],true,false,1,2);t.Tick();fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();cfg.Reserves[10]=85;t.Tick();Check(!t.Running&&fake.Moves==1,"Spent budget plus new reserve stops later queued quality");cfg.Reserves[10]=80;
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();fake.CompleteMove();fake.Live=fake.Live with{Player=fake.Live.Player with{Slots=fake.Live.Player.Slots.Select(s=>s.Slot==0?s with{Quantity=s.Quantity+1}:s).ToList()}};t.Tick();Check(!t.Running&&fake.Moves==1,"Unrelated inventory mutation prevents clean acknowledgement");
+// Synthetic shape of reported coverage: player + one captured retainer + three unknown owners.
+var unknownOwners=Enumerable.Range(4,3).Select(i=>Snap((ulong)i) with{Updated=DateTimeOffset.MinValue}).ToList();
+var reportedShape=new[]{bags,ret}.Concat(unknownOwners).ToList();
+var coverage=InventoryCoverage.Assess(reportedShape,1,cfg,now);
+Check(coverage.KnownRetainers==4&&coverage.FreshRetainers==1&&coverage.UnknownRetainers==3&&!coverage.Ready&&coverage.BlockingReason.Contains("3 von 4"),"Reported one-of-four capture explains three unknown retainers explicitly");
+Check(Analysis.Candidates(reportedShape,1,21,new(){{10,m}},cfg,now).Count==0,"Unknown-owner coverage blocks recommendations even when market data exists");
+Check(!Analysis.Fresh(Snap(8),now,30),"Empty snapshot is unknown, never fresh authority");
+coverage=InventoryCoverage.Assess([bags,ret,ret with{Owner=2,Updated=now.AddMinutes(-1)}],1,cfg,now);
+Check(coverage.KnownRetainers==1&&coverage.FreshRetainers==1&&coverage.Ready,"Coverage deduplicates retainer owners consistently with reserve math");
+coverage=InventoryCoverage.Assess([bags,ret,ret2 with{Updated=now.AddHours(-2)}],1,cfg,now);
+Check(coverage.UnknownRetainers==0&&coverage.StaleRetainers==1&&!coverage.Ready&&coverage.BlockingReason.Contains("veraltet"),"Coverage distinguishes stale from unopened retainer");
+coverage=InventoryCoverage.Assess([ret],1,cfg,now);Check(!coverage.PlayerFresh&&!coverage.Ready&&coverage.BlockingReason.Contains("Spielerinventar"),"Coverage explains missing player inventory");
+coverage=InventoryCoverage.Assess([bags],1,cfg,now);Check(coverage.KnownRetainers==0&&!coverage.Ready,"No retainer is not reported as full coverage");
+var capture=new CaptureProgress();capture.Block("Dialog/Kontextmenü offen");capture.Stabilizing();capture.Ready();
+Check(capture.Phase=="ready"&&!capture.Message.Contains("Dialog"),"Successful capture clears obsolete dialog error");
+capture.Block("Retainerfenster geschlossen");Check(capture.Phase=="blocked"&&capture.Message.Contains("geschlossen"),"Closed UI retains current capture blocker");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var initialStatus=t.Status;t.Stop();t.Stop();
+Check(!t.Running&&t.Phase=="idle"&&t.Status==initialStatus&&fake.Moves==0&&fake.Splits==0,"Repeated idle Stop never claims pending native action");
+t.Start([pick],true,true,1,2);var dryStatus=t.Status;t.Stop();Check(t.Status==dryStatus,"Idle Stop preserves completed dry-run result");
+t.Start([pick],true,false,1,2);t.Tick();now=now.AddSeconds(9);t.Tick();var unknownStatus=t.Status;t.Stop();
+Check(t.Status==unknownStatus&&t.Status.Contains("unbekannt")&&fake.Moves==1,"Idle Stop preserves unknown-outcome warning and never retries");now=DateTimeOffset.UtcNow;
 var handler=new MockHttp();using(var api=new UniversalisClient(handler)){
  var data=await api.Fetch(21,[10],CancellationToken.None);Check(data[10].Sales[0].Hq&&data[10].Uploaded.HasValue,"API single shape, HQ history and milliseconds upload parsed");
  await api.Fetch(21,[10],CancellationToken.None);Check(handler.Count==2,"API cache suppresses duplicate requests");}

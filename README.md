@@ -1,6 +1,6 @@
-# Retainer Treasure Finder — experimental test build 0.1.1
+# Retainer Treasure Finder — experimental test build 0.1.2
 
-**No in-game test has been performed or reported yet. Not a finished validated release.** Third-party plugins can violate the FFXIV Terms of Service; no safe or official support is promised.
+**Partial read-only pilot observations have been supplied; native withdrawal has not been validated. Not a finished validated release.** Third-party plugins can violate the FFXIV Terms of Service; no safe or official support is promised.
 
 ## Install and update through Dalamud
 Add https://raw.githubusercontent.com/Shintaxo/FFXIV-Plugins/main/pluginmaster.json in /xlsettings → Experimental → Custom Plugin Repositories. Disable any development-DLL copy first, preserve your personal configuration, then install via /xlplugins. The same feed delivers future versioned releases. No in-game install has been performed by the assistant.
