@@ -3,7 +3,7 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
-    "AssemblyVersion": "0.2.1.0",
+    "AssemblyVersion": "0.2.2.0",
     "Description": "Retainer inventory analysis, item icons, net-proceeds filters and confirmed withdrawals. Experimental Bell scan and cross-retainer navigation require client validation. No selling or listings. Third-party plugins may violate FFXIV Terms of Service.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Shintaxo/RetainerTreasureFinder",
@@ -19,12 +19,12 @@
     "LoadPriority": 0,
     "Punchline": "Review retainer stock, reserves and estimated sale proceeds.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.1/RetainerTreasureFinder-0.2.1.zip",
-    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.1/RetainerTreasureFinder-0.2.1.zip",
-    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.1/RetainerTreasureFinder-0.2.1.zip",
-    "LastUpdate": 1797287234,
+    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.2/RetainerTreasureFinder-0.2.2.zip",
+    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.2/RetainerTreasureFinder-0.2.2.zip",
+    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.2/RetainerTreasureFinder-0.2.2.zip",
+    "LastUpdate": 1797288322,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "Changelog": "0.2.1: Fix known English retainer inventory Talk step and dynamic Slots-filled menu label. Exact owner/text/input/lifecycle guards, one event cycle, no broad action-prefix match or blind retries. 121 automated checks; clean API15 Release build. Corrected Bell navigation not yet observed in-game. Simulation default ON/native OFF; unknown prompts fail closed. No sales/listings/gil actions."
+    "Changelog": "0.2.2: Decode dialogue SeStrings and ancestor visibility. Retain original failures and count-only guard evidence across rejected restarts. Wait for incomplete text without events; full ownership proof still required. 130 automated checks, clean API15 build. Live Bell ownership rejection remains unproven; diagnostic observation needed. Simulation ON/native OFF. No extra actions, blind retries or guard relaxation."
   }
 ]
