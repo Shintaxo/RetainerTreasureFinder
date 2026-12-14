@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Local source/artifact checks; not an in-game or formal safety proof."""
+import hashlib,json,re,zipfile
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+code='\n'.join(p.read_text() for p in (root/'RetainerTreasureFinder').glob('*.cs'))
+for forbidden in ['DiscardItem(', 'MoveToRetainerMarket(', 'SetRetainerMarketPrice(', 'SetTradeGilAmount(', 'MoveFromRetainerMarket', 'SetSuppressed', 'DefaultConfig.json', 'BindingFlags.NonPublic']:
+ assert forbidden not in code,forbidden
+bridge=(root/'RetainerTreasureFinder/GameBridge.cs').read_text()
+assert 'source.Container<10000||source.Container>10006' in bridge
+assert 'destination.Container<0||destination.Container>3||destination.ItemId!=0' in bridge
+assert 'MoveItemSlot' in bridge and 'SplitItem' in bridge
+plugin=(root/'RetainerTreasureFinder/Plugin.cs').read_text()
+assert 'bool open=true,confirmOpen,dry=true,experimental,automationPaused' in plugin
+assert 'RandomNumberGenerator.GetBytes(32)' in plugin
+out=root/'RetainerTreasureFinder/bin/Release'
+manifest=json.loads((out/'RetainerTreasureFinder.json').read_text())
+assert manifest['DalamudApiLevel']==15
+assert manifest['InternalName']=='RetainerTreasureFinder'
+assert (out/'RetainerTreasureFinder.dll').read_bytes()[:2]==b'MZ'
+with zipfile.ZipFile(out/'RetainerTreasureFinder/latest.zip') as archive:
+ assert archive.testzip() is None
+ names=archive.namelist()
+ assert any(n.endswith('RetainerTreasureFinder.dll') for n in names)
+ assert not any(n.endswith(('Dalamud.dll','FFXIVClientStructs.dll','Lumina.dll')) for n in names)
+print('PASS: forbidden native operations absent; storage-range guards, safe defaults, privacy RNG, API15 manifest and build ZIP verified')
+print('DLL SHA256:',hashlib.sha256((out/'RetainerTreasureFinder.dll').read_bytes()).hexdigest())

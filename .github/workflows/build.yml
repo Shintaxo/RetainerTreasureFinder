@@ -1,0 +1,34 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Fetch verified API15 references
+        shell: bash
+        run: |
+          set -euo pipefail
+          wget -q https://kamori.goats.dev/File/Get/e91ca4fc52599221dd754f54c9c965b17ca8329479047b7da75f44082cdcea96 -O "$RUNNER_TEMP/dalamud.zip"
+          echo "e91ca4fc52599221dd754f54c9c965b17ca8329479047b7da75f44082cdcea96  $RUNNER_TEMP/dalamud.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/dalamud.zip" -d "$RUNNER_TEMP/dalamud"
+          echo "DALAMUD_HOME=$RUNNER_TEMP/dalamud" >> "$GITHUB_ENV"
+      - name: Build and production-linked tests
+        run: bash tools/build.sh
+      - name: Package exact source and audited binary
+        run: python3 tools/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-build
+          path: |
+            dist/RetainerTreasureFinder-*.zip
+            dist/SHA256SUMS-public.txt

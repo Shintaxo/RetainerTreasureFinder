@@ -1,0 +1,12 @@
+.deps/
+**/bin/
+**/obj/
+**/__pycache__/
+dist/
+*.user
+AGENTS.md
+docs/REQUEST.txt
+docs/HANDOFF.md
+docs/CAPTURE-RECEIPT.md
+docs/*api.txt
+docs/*.log

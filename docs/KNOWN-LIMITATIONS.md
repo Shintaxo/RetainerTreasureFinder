@@ -1,0 +1,10 @@
+# Honest remaining limitations
+- No in-game testing yet. Native MoveItemSlot and especially retainer SplitItem semantics, UI readiness and server acknowledgement latency remain unverified. Default Dry-run and disabled native opt-in are deliberate. This is NOT a completed acceptance claim.
+- Conservative empty-slot destinations only; no merging into partially full existing player stacks. This may refuse transfers the normal game UI could perform. Partial quantities additionally require an empty retainer slot; split support must be established in the bundled game test.
+- UI visibility plus active-retainer identity, loaded-container checks and a two-second stable sample do not constitute a server-signed proof of inventory ownership. They need the explicit client test.
+- No atomic lock against every third-party inventory automation. AutoRetainer known public busy/MultiMode endpoints are checked; user must pause other automation. No plugin settings are changed.
+- Only ordinary player bags and seven storage pages per own retainer count for reserve math. Market listings, crystals, equipped/chocobo/armory/FC/shared inventories are excluded. This conservative policy is documented, not a complete account inventory claim.
+- All known own retainers must have fresh captured snapshots; unopened ones prevent recommendations/withdrawals. Game metadata completeness itself is not a remote-inventory service.
+- Universalis is community-supplied and may be incomplete/manipulated. Robust estimation, sample labels and capped demand mitigate but cannot certify fair prices or actual sell-through. Listings/history samples are bounded, not full market depth.
+- Allagan IPC is optional readiness only in this build, not a source of fresh ownership/slot authority. PriceInsight and RetainerPriceHelper are not dependencies. No automatic retainer switching.
+- Public experimental distribution and manual installation are documented in PUBLICATION.md. No live installation or gameplay validation has been performed. Final finished criteria remain open until the bundled in-game test and resulting corrections are complete.
