@@ -31,9 +31,13 @@ public static class Analysis {
  }
  public static List<Candidate> Candidates(IEnumerable<StockSnapshot> input,ulong character,uint world,Dictionary<uint,Market> market,Configuration c,DateTimeOffset now){
  var stocks=Unique(input,character);var rows=new List<Candidate>();
+ if(stocks.Count==0||stocks.Any(s=>!Fresh(s,now,c.StockMaxAgeMinutes)))return rows;
+ var totals=stocks.SelectMany(s=>s.Slots).Where(s=>s.Eligible).GroupBy(s=>s.ItemId).ToDictionary(g=>g.Key,g=>(int)Math.Clamp(g.Sum(s=>(long)s.Quantity)-Math.Max(0,c.Reserves.GetValueOrDefault(g.Key)),0,int.MaxValue));
+ var estimates=new Dictionary<Key,Estimate>();
  foreach(var stock in stocks.Where(s=>s.Owner!=character))foreach(var group in stock.Slots.Where(x=>x.Eligible&&!c.Blacklist.Contains(x.ItemId)).GroupBy(x=>new Key(x.ItemId,x.Hq))){
- if(!market.TryGetValue(group.Key.ItemId,out var m)||m.World!=world)continue;var estimate=Evaluate(group.Key,m,c,now);
- int amount=Math.Min(group.Sum(x=>x.Quantity),Math.Min(Available(stocks,character,group.Key.ItemId,c,now),estimate.Sellable));
+ if(!market.TryGetValue(group.Key.ItemId,out var m)||m.World!=world)continue;
+ if(!estimates.TryGetValue(group.Key,out var estimate)){estimate=Evaluate(group.Key,m,c,now);estimates[group.Key]=estimate;}
+ int amount=Math.Min(group.Sum(x=>x.Quantity),Math.Min(totals.GetValueOrDefault(group.Key.ItemId),estimate.Sellable));
  if(amount<=0||estimate.Unit<c.MinimumUnit||estimate.Unit*amount<c.MinimumTotal)continue;
  rows.Add(new(stock,group.Key,group.First().Name,group.Sum(x=>x.Quantity),amount,estimate));
  }

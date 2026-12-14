@@ -1,13 +1,13 @@
-# Pilot observations — partial, not native acceptance
+# In-game observations and acceptance scope
 
-Read-only screenshot/export observations from a pilot session were supplied. The plugin window rendered, ordinary player bags and retainer storage were captured, current container shapes matched140 player/175 retainer slots, and home-world market data was retrieved. These observations do not validate native transfers, all UI paths or reserve execution. No private inventory contents, owner identifiers or raw diagnostic export are included in this repository.
+## 0.1.2 original bundled round — closed by user acceptance
+The user supplied complete fresh coverage of four retainers and player bags, market fetch observations, screenshots and a final 0.1.2 diagnostic with terminal receipts:
+- Dry-run: requested 1, observed moved 0, checked without movement.
+- Native NQ transfer: requested 1, observed 1; source and destination confirmed.
+- Native split path and subsequent NQ transfer: requested 3, observed 3; source and destination confirmed.
+- Final state idle, withdrawal completed. User explicitly reported all worked and satisfaction.
+This supports those observed paths only, not blanket gameplay certification. No raw inventory, names or owner identifiers are published. Terminal receipts contain no original source-stack quantity, so the first move is not independently categorized as whole-stack solely from that receipt. The user accepted the test sequence; no extra repeat is requested to settle that classification.
 
-An incomplete inventory set correctly prevented recommendations, but the reason was too generic. A misleading pending-stop label appeared while the executor was idle, and an obsolete dialog warning could remain after successful capture. These presentation/state-reporting issues are addressed in0.1.2 with synthetic regression fixtures. Unknown/stale inventory is NOT treated as empty and remains a recommendation/transfer blocker.
-
-## Still open in the SAME bundled round
-- Complete fresh own-retainer inventory coverage.
-- Review market estimates, blacklist/reserves and confirmed dry-run.
-- Only with cheap explicitly selected items: controlled whole-stack/partial transfer, source/destination verification and stop behavior. Native actions remain opt-in and unverified.
-- Return observations and diagnostic export together. Stop on unknown outcomes, never blindly retry.
-
-Do not restart the entire manual round for display-only fixes. Another round is permissible only for a specifically identified otherwise-unobservable client blocker.
+## 0.2.0 newly authorized scope — still unobserved in game
+Automatic Bell scan/navigation, combined-owner execution, compact table rendering and actual client FPS remain unobserved. Prior manual native success does not establish these new menu callbacks. Local build/fixtures test pure orchestration and regression paths, not the live game or server.
+A bounded check of the new navigation/performance path is justified by these specifically unobservable client interfaces. Do not restart the old manual round or claim every edge case was game-tested.

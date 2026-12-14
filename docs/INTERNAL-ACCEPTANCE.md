@@ -1,15 +1,12 @@
-# Internal acceptance — experimental0.1.2
+# Internal acceptance — experimental 0.2.0
 
-- Complete plugin Release build against official Dalamud15.0.4.3 / FFXIVClientStructs7.58.1.9564: succeeded,0 warnings,0 errors.
-- 69 automated checks passed. Tests link ACTUAL shipped production market/reserve/validation/transfer/API code. Fake game bridge and mock HTTP do not validate native memory layouts or gameplay.
-- Independent text review found retainer page-size and history-provenance defects; corrected and regression-tested. See REVIEW.md.
-- Live Universalis single/multi listings and history schema observed; home-world and HQ fields verified. No personal buyer/seller data retained. This is API observation, not an in-game test.
-- API cancellation,100-ID batching,429 backoff and long Retry-After cooldown tested with mock HTTP. Cache updates staged, unavailable/malformed items remain unknown.
-- Forbidden native operation/static range checks and API15 build ZIP verified; no runtime dependency DLLs redistributed. Static checks are not a formal safety proof.
-- Exact public binary/source hashes are published with the GitHub prerelease.
+- Complete Release build against official Dalamud 15.0.4.3 / FFXIVClientStructs 7.58.1.9564: successful, zero warnings/errors.
+- 99 automated production-linked checks passed in the reviewed local run. These exercise market/reserve/coverage/transfer/HTTP logic plus immutable aggregate planning and the Bell orchestration state machine through fake IO. They do not execute native game callbacks.
+- Additional guard regressions cover double start, wrong owner, roster/character changes, callback timeout without retries, aggregate destination overflow, same-pointer lifecycle replacement, manual inventory closure, STOP/drain of an outstanding transfer, deep-copy protection and cumulative cross-owner reserves.
+- Independent text design/implementation reviews identified in-flight drain, inventory lease, aggregate dry-run capacity, mutable-array approval and callback-value type issues. Parent implemented the fixes and regression cases; see REVIEW.md.
+- Candidate computation aggregates holdings once and estimates once per item-quality. A synthetic ten-retainer/175-item benchmark measured about 5.5 ms/full rebuild in one local run. UI uses cached rows, invalidates on meaningful changes and skips off-screen row/icon work. Not a game FPS measurement or guarantee.
+- Actual 0.1.2 user screenshots/final diagnostic show successful dry-run and reconciled native NQ transfer/split. User explicitly accepted that bundled round. First receipt does not preserve original stack quantity, so standalone whole-stack classification is not inferred solely from it.
+- Static forbidden-action/privacy/build ZIP checks remain required before distribution; release checksums bind the actual assets to committed source.
 
-## Still not verified
-No FFXIV session was accessed by the developer/assistant. A pilot screenshot/export supplies partial read-only UI/capture observations; see INGAME-RESULTS.md. No successful native transfer, retainer split, client unload or full gameplay acceptance has been supplied. Whole-stack and partial-stack native actions are experimental, disabled until explicit test opt-in. Empty bag slots are required; existing-stack merging intentionally unsupported.
-
-## Next gate
-Continue the SAME bundled user in-game round using INGAME-TEST.md, cheap explicitly selected items, dry-run first, then whole-stack before partial-stack. Collect diagnostics and observations together; correct defects internally. Another manual round only for a concretely identified otherwise-unobservable client blocker. Overall project acceptance remains OPEN.
+## Open client-only gate
+New 0.2.0 Bell navigation protocols, combined-owner live execution, visual layout and updated client FPS are unobserved. See INGAME-TEST.md for a bounded check of only the new paths. Do not repeat the closed 0.1.2 round or claim exhaustive game certification from fixtures.

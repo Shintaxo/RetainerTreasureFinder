@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — compact item UI, performance and experimental Bell workflow
+- Icon/item/retainer/stock/quantity/net-unit/net-total table with direct quantity selection, filters, sorting and shared-budget summary totals.
+- Move persistent explanations/intent logs to tooltips, help and technical history; retain current blockers and explicit native consent.
+- Cache candidate display and aggregate stock/market evaluation once per rebuild, not once per candidate every frame. Skip clipped table rows. Internal benchmark is not an FPS claim.
+- Explicit Bell scan and separately previewed/confirmed cross-retainer withdrawal plans; callbacks use audited public UI protocols, exact live localized menu labels, persistent owner checks, one-shot requests, timeouts and lifecycle epochs.
+- Deep-copied approvals, global NQ/HQ reserve/demand budgets, aggregate empty-slot capacity, fresh per-action checks and STOP/drain semantics. No sales/listings/gil changes or other-plugin settings.
+- Existing 0.1.2 dry-run, NQ transfer and split receipts accepted by the user. New Bell navigation remains experimental and requires a bounded client check.
+
 ## 0.1.2 — diagnostic-driven clarity and idle-stop correction
 - Show exact fresh/known retainer counts, unopened and stale counts, and the next required capture step instead of a generic empty-results message.
 - Keep capture status separate from other notifications; a successful stable capture clears an obsolete dialog/context-menu warning.

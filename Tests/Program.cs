@@ -95,6 +95,7 @@ var cancel=new MockHttp();using(var api=new UniversalisClient(cancel)){using var
 var batchHandler=new MockHttp();using(var api=new UniversalisClient(batchHandler)){await api.Fetch(21,Enumerable.Range(1,101).Select(x=>(uint)x),CancellationToken.None);Check(batchHandler.Count==4&&batchHandler.Urls.All(u=>u.AbsolutePath.Split('/').Last().Split(',').Length<=100),"101 IDs batched at100, bounded serialized current/history requests");}
 var longRetry=new MockHttp{Fail=true,RetrySeconds=300};using(var api=new UniversalisClient(longRetry)){for(int i=0;i<2;i++)try{await api.Fetch(21,[10],CancellationToken.None);}catch(HttpRequestException){}Check(longRetry.Count==1,"Long Retry-After stops bounded run and prevents premature later retry");}
 var failing=new MockHttp{Fail=true};using(var api=new UniversalisClient(failing)){try{await api.Fetch(21,[10],CancellationToken.None);Check(false,"API outage");}catch(HttpRequestException){Check(failing.Count==4,"API 429 respects bounded backoff and fails after 4 attempts");}}
+BellTests.Run(Check);
 Console.WriteLine($"RESULT: {passed} checks passed; these are fixture tests, NOT in-game evidence.");
 sealed class Fake(Live initial):IGameBridge {
  public Live Live=initial;public int Moves,Splits;public bool Collision,ThrowRead;StockSlot? source,target;int split;

@@ -12,3 +12,14 @@ Prior separate scratch-core output from an earlier developer task was NOT compil
 
 ## 0.1.2 diagnostic-driven review
 Read-only review of the actual new coverage/capture helpers found no definite correctness blocker. Parent checked integration edge cases against production source: coverage and reserve availability both use Analysis.Unique filtered by active character/latest owner snapshot; bridge.Read failure resets stableOwner to0, forcing a new two-second stabilization baseline before successful scanning. Running remains true during an outstanding native request/reconciliation; the idle-stop guard cannot restart or retry it.69 actual production-linked fixtures pass, including one-of-four unknown coverage, empty/stale snapshots, capture recovery messages, idle Stop, completed dry-run preservation and unknown-outcome warning preservation. Reviewer did not execute tests and did not certify native gameplay.
+
+## 0.2.0 Bell and UI review disposition
+Independent text-only design and implementation reviews were used; no reviewer executed game callbacks. Findings and implemented dispositions:
+- Exclusive Bell/transfer ownership, expected character/roster/active owner and exact enabled localized menu match; no ID/index interchangeability or fallback index.
+- Pin inventory instance plus addon lifecycle epoch during capture/execution; close only the run-selected owner. Unexpected closure/replacement invalidates navigation.
+- Abort/STOP drains an already-issued transfer without issuing subsequent navigation or cleanup; unknown outcomes never trigger repeat callbacks.
+- Deep-copy approved owner/pick arrays; bind approval to character, owners, slots, quantities, quality, policy and ten-minute maximum age. Fresh checks can reject, never enlarge or substitute.
+- Validate aggregate empty player slots even for dry-run, then per-action capacity/split checks; maintain aggregate reserve/demand budgets over all retainers and NQ/HQ, including completed planned quantities.
+- Verify AtkValue string/availability types and dispatch navigation on framework thread. Lifecycle listeners are unregistered on dispose.
+- UI caches evaluations, draws row controls/icons only for visible table rows, and retains actionable blockers/consent while moving explanation/intent detail out of the main view.
+Parent added concrete production-linked regressions for these invariants. Remaining limitation: no universal atomic lock against external plugins or every possible manual interaction, and no new native Bell/gameplay certification.

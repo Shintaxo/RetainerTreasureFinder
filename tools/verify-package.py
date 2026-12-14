@@ -13,6 +13,17 @@ assert 'MoveItemSlot' in bridge and 'SplitItem' in bridge
 plugin=(root/'RetainerTreasureFinder/Plugin.cs').read_text()
 assert 'bool open=true,confirmOpen,dry=true,experimental,automationPaused' in plugin
 assert 'RandomNumberGenerator.GetBytes(32)' in plugin
+nav=(root/'RetainerTreasureFinder/BellBridge.cs').read_text()
+flow=(root/'RetainerTreasureFinder/BellController.cs').read_text()
+ui=(root/'RetainerTreasureFinder/Plugin.UI.cs').read_text()
+assert 'IsInFrameworkUpdateThread' in nav and 'GetItemDisabledState' in nav
+assert 'AtkValueType.Bool' in nav and '2378' in nav and '2383' in nav
+assert 'Epoch' in nav and 'Epoch' in flow
+assert 'Picks=o.Picks.ToArray()' in flow and 'reconcile' in flow
+assert 'owners.Sum' not in flow # capacity is over actual approved picks, not owner count
+assert 'rowsDue=now.AddSeconds(5)' in ui and 'cachedRevision==revision' in ui
+assert 'if(!ImGui.TableNextColumn())' in ui
+
 out=root/'RetainerTreasureFinder/bin/Release'
 manifest=json.loads((out/'RetainerTreasureFinder.json').read_text())
 assert manifest['DalamudApiLevel']==15
