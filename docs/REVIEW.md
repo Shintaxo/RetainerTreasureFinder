@@ -26,3 +26,6 @@ Parent added concrete production-linked regressions for these invariants. Remain
 
 ## 0.2.1 dialogue/menu correction review
 Independent text review found two gaps: a stale known prompt plus extra unknown visible text could authorize a Talk advance, and ignored-input time was counted toward stabilization. Corrected: exactly two nonempty visible texts (unique expected name and unique recognized prompt), no extra text; reset the stabilization clock while inputs are ignored. Added regressions for duplicates/extra unknown prompt. Character/selected owner, token/epoch and ownership are re-read between each event. Talk lifecycle setup/finalize registration is included. This review did not execute native callbacks or establish animation completion.
+
+## 0.2.2 observation/evidence review
+Independent text review found no action-guard relaxation, but identified mixed selection evidence and stale diagnostics after decode exceptions. Both addressed: clear latest and retained probes at a new actual selection, and record a count-only decode failure that prevents ownership proof. Parent also keeps the original controller runtime failure across rejected starts, and permits incomplete text to settle without any event only until the existing deadline. Native event dispatch itself is unchanged.

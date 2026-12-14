@@ -8,6 +8,7 @@ public interface IBellBridge {
 public sealed class BellController(IBellBridge nav,IGameBridge game,TransferController transfers,Configuration config,Action<Live> remember,Func<DateTimeOffset>? clock=null) {
  DateTimeOffset Now=>clock?.Invoke()??DateTimeOffset.UtcNow;
  BellView? origin;WithdrawalPlan? plan;ulong[] owners=[];int index;bool dry,stopping;DateTimeOffset deadline,stableSince;string fingerprint="",haltReason="";nint openedInventory;long inventoryEpoch;bool talkAdvanced;nint talkToken;long talkEpoch;
+ public string LastFailureStatus{get;private set;}="";
  public bool Running{get;private set;}public string Phase{get;private set;}="idle";public string Status{get;private set;}="";public int Completed{get;private set;}public int Total=>owners.Length;
  public bool StartScan(bool paused)=>Start(null,true,paused);
  public bool StartPlan(WithdrawalPlan approved,bool dryRun,bool paused)=>Start(approved,dryRun,paused);
@@ -51,9 +52,10 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  }
  }catch(Exception ex){transfers.Stop();haltReason="Abbruch: "+ex.Message;if(transfers.Running){stopping=true;Phase="reconcile";Status=haltReason+"; nur laufenden Vorgang abgleichen";}else Finish(haltReason);}}
  void HandleTalk(BellView v,ulong owner){
- if(v.Active!=owner||!v.DialogueOwned)throw new InvalidOperationException("Gespräch gehört nicht zum gewählten Retainer");
+ if(v.Active!=owner)throw new InvalidOperationException("Gespräch gehört nicht zum gewählten Retainer");
  if(talkAdvanced){if(talkToken!=v.Token||talkEpoch!=v.Epoch)throw new InvalidOperationException("Gespräch ersetzt; kein erneuter Aufruf");return;}
+ if(!v.DialogueOwned){Status="Gespräch prüfen — warte auf eindeutige Textdaten";return;}
  if(!v.DialogueReady)return;talkAdvanced=true;talkToken=v.Token;talkEpoch=v.Epoch;nav.AdvanceTalk(v);
  }
- void Finish(string status){Running=false;Phase="idle";Status=status;}
+ void Finish(string status){if(status.StartsWith("Abbruch:",StringComparison.Ordinal))LastFailureStatus=status;Running=false;Phase="idle";Status=status;}
 }

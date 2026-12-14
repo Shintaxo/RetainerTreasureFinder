@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 — dialogue decoding and retained diagnostic evidence
+- Decode native text as SeString plain text and include ancestor visibility rather than only local text-node flags. This corrects the observation path; the live abort cause is not yet proven.
+- Wait without events for incomplete dialogue text within the existing deadline; wrong active owner still aborts, and only the unchanged full proof permits one event cycle.
+- Export latest/first rejected dialogue evidence as counts/booleans/timestamps only, including decode failure count. No raw names, dialogue, IDs or pointers.
+- Preserve the original runtime failure across rejected restart attempts. Reset both current/retained probes only when a new actual retainer selection is dispatched.
+- No blind event retries, transfer/reserve guard relaxation or extra native actions.
+
+
 ## 0.2.1 — bounded Bell conversation and menu-label hotfix
 - Recognize the inventory menu row with the observed English Slots-filled numeric decoration; reject malformed counts and unrelated gil/market entries.
 - Handle the recognized, selected-retainer inventory Talk prompt with a single audited UI event cycle, after text/owner/input checks. No generic Talk clicking, no blind retries. Unsupported/unknown prompts fail closed.

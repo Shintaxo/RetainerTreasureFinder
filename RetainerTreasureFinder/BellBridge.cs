@@ -10,6 +10,9 @@ using Lumina.Excel.Sheets;
 namespace RetainerTreasureFinder;
 // Original implementation of source-audited public UI protocols. No retry or Yesno callbacks.
 public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataManager data,IFramework framework):IBellBridge {
+ TalkProbe? latestTalk,lastRejectedTalk;
+ public object Diagnostics()=>new{latestTalk,lastRejectedTalk};
+ static bool EffectivelyVisible(AtkResNode* node){int depth=0;while(node!=null&&depth++<64){if(!node->IsVisible())return false;node=node->ParentNode;}return node==null;}
  ulong selectedCharacter,selectedOwner;string selectedName="";nint lastTalk;long lastTalkEpoch;DateTimeOffset talkStableSince;nint inventoryToken;readonly Dictionary<string,long> epochs=new();
  public void Lifecycle(AddonEvent type,AddonArgs args){epochs[args.AddonName]=epochs.GetValueOrDefault(args.AddonName)+1;}
  long Epoch(AtkUnitBase* unit)=>unit==null?0:epochs.GetValueOrDefault(unit->NameString);
@@ -24,11 +27,13 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  var inv=Ready("InventoryRetainerLarge");if(inv==null)inv=Ready("InventoryRetainer");
  if(inv!=null)return new(player.ContentId,roster.ToArray(),id,BellStage.Inventory,(nint)inv,Epoch(inv));
  var talk=Ready("Talk");if(talk!=null){
- var texts=new List<string>();var uld=talk->UldManager;
- if(uld.NodeList!=null&&uld.NodeListCount<=512)for(int i=0;i<uld.NodeListCount;i++){var node=uld.NodeList[i];if(node!=null&&node->GetNodeType()==NodeType.Text&&node->IsVisible())texts.Add(((AtkTextNode*)node)->NodeText.ToString().Trim());}
- bool owned=selectedCharacter==player.ContentId&&selectedOwner!=0&&rm->LastSelectedRetainerId==selectedOwner&&RetainerMenuText.OwnedInventoryTalk(texts,selectedName);
+ var texts=new List<string>();var uld=talk->UldManager;int decodeFailures=0;bool exceeded=uld.NodeList==null||uld.NodeListCount>512;
+ if(!exceeded)for(int i=0;i<uld.NodeListCount;i++){var node=uld.NodeList[i];if(node!=null&&node->GetNodeType()==NodeType.Text&&EffectivelyVisible(node)){var raw=((AtkTextNode*)node)->NodeText.AsSpan();if(raw.Length>4096){exceeded=true;continue;}try{texts.Add(SeString.Parse(raw).TextValue.Trim());}catch{decodeFailures++;}}}
+ bool inputs=!talk->ShouldIgnoreInputs();
+ latestTalk=TalkProbe.Create(texts,selectedName,selectedCharacter==player.ContentId&&selectedOwner!=0,rm->LastSelectedRetainerId==selectedOwner,id==selectedOwner,uld.NodeListCount,!inputs,exceeded,DateTimeOffset.UtcNow,decodeFailures);
+ bool owned=latestTalk.OwnershipProved;if(!owned)lastRejectedTalk??=latestTalk;
  var epoch=Epoch(talk);if(lastTalk!=(nint)talk||lastTalkEpoch!=epoch||!owned){lastTalk=(nint)talk;lastTalkEpoch=epoch;talkStableSince=DateTimeOffset.UtcNow;}
- bool inputs=!talk->ShouldIgnoreInputs();if(!inputs)talkStableSince=DateTimeOffset.UtcNow;bool ready=owned&&inputs&&DateTimeOffset.UtcNow-talkStableSince>=TimeSpan.FromSeconds(1);
+ if(!inputs)talkStableSince=DateTimeOffset.UtcNow;bool ready=owned&&inputs&&DateTimeOffset.UtcNow-talkStableSince>=TimeSpan.FromSeconds(1);
  return new(player.ContentId,roster.ToArray(),id,BellStage.Talk,(nint)talk,epoch,owned,ready);
  }
  lastTalk=0;
@@ -45,7 +50,7 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  var addon=(AtkUnitBase*)expected.Token;if(addon->AtkValues==null||addon->AtkValuesCount<13)throw new InvalidOperationException("Retainerliste unvollständig");
  int found=-1;for(int i=0;i<10;i++){int offset=3+i*10;if(offset+8>=addon->AtkValuesCount)break;var value=addon->AtkValues[offset];if(((int)value.Type&0xF)!=(int)AtkValueType.String||value.String.Value==null)continue;var text=SeString.Parse(value.String.Value).TextValue;if(text!=name)continue;if(found>=0)throw new InvalidOperationException("Doppelter Listeneintrag");if(addon->AtkValues[offset+8].Type!=AtkValueType.Bool||!addon->AtkValues[offset+8].Bool)throw new InvalidOperationException("Retainer nicht verfügbar");found=i;}
  if(found<0)throw new InvalidOperationException("Retainer nicht in angezeigter Liste");
- Check(expected);selectedCharacter=expected.Character;selectedOwner=owner;selectedName=name;inventoryToken=0;lastTalk=0;
+ Check(expected);selectedCharacter=expected.Character;selectedOwner=owner;selectedName=name;inventoryToken=0;lastTalk=0;latestTalk=null;lastRejectedTalk=null;
  var args=stackalloc AtkValue[4];args[0]=new(){Type=AtkValueType.Int,Int=2};args[1]=new(){Type=AtkValueType.UInt,UInt=(uint)found};args[2]=default;args[3]=default;addon->FireCallback(4,args,true);
  }
  int Entry(AtkUnitBase* unit,uint row){

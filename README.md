@@ -1,4 +1,4 @@
-# Retainer Treasure Finder — experimental build 0.2.1
+# Retainer Treasure Finder — experimental build 0.2.2
 
 **The 0.1.2 pilot supplied successful dry-run and native NQ transfer/split receipts plus user acceptance. New 0.2.0 Bell navigation is NOT yet validated in-game.** Third-party plugins can violate the FFXIV Terms of Service; no safe or official support is promised.
 
@@ -46,3 +46,6 @@ Original implementation is MIT (LICENSE). No code copied from the audited plugin
 
 ### Bell hotfix0.2.1
 The observed English inventory Talk prompt is advanced only for the selected retainer after independent visible-text and input checks. Dynamic English Slots-filled counts are matched with a strict0..175 bound. Unknown conversations/localized decorations abort instead of guessing. No generic Talk/Yesno confirmation. The new fix is fixture/build tested, not yet observed in-game.
+
+### Dialogue observation0.2.2
+Native text is now decoded as SeString plain text with effective ancestor visibility. Original failures and count-only guard probes survive rejected restarts, so a client export can identify the failing condition without revealing names/dialogue. Incomplete text may settle within the existing timeout without dispatch. This is not a claim that the remaining live ownership rejection is fixed.
