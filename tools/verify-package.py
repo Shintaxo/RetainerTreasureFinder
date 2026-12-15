@@ -18,6 +18,9 @@ flow=(root/'RetainerTreasureFinder/BellController.cs').read_text()
 ui=(root/'RetainerTreasureFinder/Plugin.UI.cs').read_text()
 assert 'IsInFrameworkUpdateThread' in nav and 'GetItemDisabledState' in nav
 assert 'AtkValueType.Bool' in nav and '2378' in nav and '2383' in nav
+assert 'if(!expected.RetainerDataReady||!now.RetainerDataReady' in nav
+assert 'if(!view.RetainerDataReady||view.Stage!=BellStage.Talk' in nav
+assert nav.index('Ready("SelectYesno")')<nav.index('return BellView.Unavailable')
 assert 'Epoch' in nav and 'Epoch' in flow
 assert 'Picks=o.Picks.ToArray()' in flow and 'reconcile' in flow
 assert 'owners.Sum' not in flow # capacity is over actual approved picks, not owner count

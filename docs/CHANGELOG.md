@@ -38,3 +38,6 @@
 
 ## 0.1.1
 Public source/release metadata and sanitized build paths for the0.1.0 pilot. Canonical installer/update location is the existing Shintaxo/FFXIV-Plugins combined feed.
+
+## 0.2.4
+Return-only bounded wait while fresh retainer manager data is unavailable after departure. No cached identity/UI authorizes actions; original deadline, character/collision guards, full fresh roster comparison and STOP remain enforced. All other phases remain fail-closed. Live complete multi-retainer return remains unverified.

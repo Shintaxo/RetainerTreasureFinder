@@ -17,3 +17,6 @@ User screenshots show the scan waiting at the initial Talk step; a manual advanc
 
 ## 0.2.2 initial navigation/capture observed; farewell gate blocks
 New user observation shows one fresh retainer and player snapshot, followed by a visible English farewell after Quit. Count-only probe confirms expected character, manager and active owner, one matching name, two visible texts, no input blocking/decoding error, but zero greeting-prompt matches. This identifies a context mismatch rather than failed owner/text decoding. The user stopped safely. No private names, inventories or screenshot contents are published.0.2.3 separates greeting and farewell contexts; the new live round-trip is still unobserved.
+
+## 0.2.3 client observation
+First retainer captured and Farewell ownership proved; subsequent run aborted with retainer manager data not ready. Other retainer stocks remained stale. No full multi-retainer success or FPS measurement. 0.2.4 adds return-only no-action readiness waiting; fixtures do not establish live recovery.

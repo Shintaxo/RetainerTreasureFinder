@@ -21,7 +21,7 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  if(!framework.IsInFrameworkUpdateThread)throw new InvalidOperationException("Bell-Zugriff nur auf Framework-Thread");
  if(!player.IsLoaded||player.ContentId==0)throw new InvalidOperationException("Nicht eingeloggt");
  if(Ready("SelectYesno")!=null||Ready("InputNumeric")!=null||Ready("ContextMenu")!=null||Ready("RetainerTaskSupply")!=null)throw new InvalidOperationException("Unerwarteter Dialog; manuell prüfen");
- var rm=RetainerManager.Instance();if(rm==null||!rm->IsReady)throw new InvalidOperationException("Retainerdaten nicht bereit");
+ var rm=RetainerManager.Instance();if(rm==null||!rm->IsReady)return BellView.Unavailable(player.ContentId);
  var roster=new List<ulong>();foreach(var r in rm->Retainers)if(r.RetainerId!=0)roster.Add(r.RetainerId);
  var active=rm->GetActiveRetainer();ulong id=active!=null&&active->RetainerId==rm->LastSelectedRetainerId?active->RetainerId:0;
  var inv=Ready("InventoryRetainerLarge");if(inv==null)inv=Ready("InventoryRetainer");
@@ -40,7 +40,7 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  var menu=Ready("SelectString");if(menu!=null){RequireMenu(menu);return new(player.ContentId,roster.ToArray(),id,BellStage.Menu,(nint)menu,Epoch(menu));}
  var list=Ready("RetainerList");return new(player.ContentId,roster.ToArray(),id,list!=null?BellStage.List:BellStage.Transition,(nint)list,Epoch(list));
  }
- void Check(BellView expected){var now=Observe();if(now.Character!=expected.Character||now.Stage!=expected.Stage||now.Token!=expected.Token||now.Epoch!=expected.Epoch||now.Context!=expected.Context||now.Active!=expected.Active||!now.Roster.SequenceEqual(expected.Roster))throw new InvalidOperationException("UI während Prüfung geändert");}
+ void Check(BellView expected){var now=Observe();if(!expected.RetainerDataReady||!now.RetainerDataReady||now.Character!=expected.Character||now.Stage!=expected.Stage||now.Token!=expected.Token||now.Epoch!=expected.Epoch||now.Context!=expected.Context||now.Active!=expected.Active||!now.Roster.SequenceEqual(expected.Roster))throw new InvalidOperationException("UI während Prüfung geändert");}
  void Own(BellView expected){Check(expected);if(expected.Character!=selectedCharacter||expected.Active!=selectedOwner)throw new InvalidOperationException("Menü gehört nicht zu diesem Lauf");}
  public void Select(BellView expected,ulong owner){
  Check(expected);if(expected.Stage!=BellStage.List)throw new InvalidOperationException("Retainerliste erforderlich");
@@ -65,7 +65,7 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  var stage=AtkStage.Instance();if(stage==null)throw new InvalidOperationException("UI-Ereignisziel nicht verfügbar");
  AtkEvent evt=default;evt.Listener=(AtkEventListener*)expected.Token;evt.Target=&stage->AtkEventTarget;evt.State.StateFlags=(AtkEventStateFlags)0x84;AtkEventData payload=default;
  foreach(var type in new[]{AtkEventType.MouseDown,AtkEventType.MouseClick,AtkEventType.MouseUp}){
- var view=Observe();if(view.Stage!=BellStage.Talk||view.Token!=expected.Token||view.Epoch!=expected.Epoch||view.Context!=expected.Context||!view.DialogueOwned||view.Active!=expected.Active)return;
+ var view=Observe();if(!view.RetainerDataReady||view.Stage!=BellStage.Talk||view.Token!=expected.Token||view.Epoch!=expected.Epoch||view.Context!=expected.Context||!view.DialogueOwned||view.Active!=expected.Active)return;
  var unit=Ready("Talk");if(unit==null||(nint)unit!=expected.Token)return;
  unit->ReceiveEvent(type,0,&evt,&payload);
  }

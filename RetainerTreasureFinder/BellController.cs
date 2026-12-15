@@ -1,6 +1,8 @@
 namespace RetainerTreasureFinder;
 public enum BellStage { Transition,List,Menu,Inventory,Talk }
-public sealed record BellView(ulong Character,ulong[] Roster,ulong Active,BellStage Stage,nint Token,long Epoch=0,bool DialogueOwned=false,bool DialogueReady=false,TalkContext Context=TalkContext.Greeting);
+public sealed record BellView(ulong Character,ulong[] Roster,ulong Active,BellStage Stage,nint Token,long Epoch=0,bool DialogueOwned=false,bool DialogueReady=false,TalkContext Context=TalkContext.Greeting,bool RetainerDataReady=true) {
+ public static BellView Unavailable(ulong character)=>new(character,[],0,BellStage.Transition,0,RetainerDataReady:false);
+}
 public interface IBellBridge {
  BellView Observe(); void Select(BellView expected,ulong owner);void OpenInventory(BellView expected);void CloseInventory(BellView expected);void LeaveRetainer(BellView expected);void AdvanceTalk(BellView expected);
 }
@@ -15,18 +17,23 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  bool Start(WithdrawalPlan? approved,bool dryRun,bool paused){
  if(Running||transfers.Running)return false;
  try{if(!paused)throw new InvalidOperationException("Andere Inventar-Automationen zuerst pausieren");if(game.IsCollision(out var reason))throw new InvalidOperationException(reason);
- var v=nav.Observe();if(v.Stage!=BellStage.List||v.Character==0||v.Roster.Length==0||v.Roster.Any(x=>x==0)||v.Roster.Distinct().Count()!=v.Roster.Length)throw new InvalidOperationException("Summoning Bell: Retainerliste öffnen");
+ var v=nav.Observe();if(!v.RetainerDataReady||v.Stage!=BellStage.List||v.Character==0||v.Roster.Length==0||v.Roster.Any(x=>x==0)||v.Roster.Distinct().Count()!=v.Roster.Length)throw new InvalidOperationException("Summoning Bell: Retainerliste öffnen");
  approved?.Validate(config,Now);if(approved!=null&&(approved.Character!=v.Character||approved.Owners.Any(o=>!v.Roster.Contains(o.Owner))))throw new InvalidOperationException("Plan gehört nicht zu dieser Retainerliste");
  if(approved!=null){var bags=Analysis.Unique(config.Snapshots,v.Character).Single(s=>s.Owner==v.Character);if(bags.Slots.Count(s=>s.ItemId==0)<approved.Owners.Sum(o=>o.Picks.Length))throw new InvalidOperationException("Gesamtplan benötigt einen freien Spielerplatz pro Teilstack");}
- origin=v;plan=approved==null?null:approved with{Owners=approved.Owners.Select(o=>o with{Picks=o.Picks.ToArray()}).ToArray()};owners=approved==null?v.Roster.ToArray():approved.Owners.Select(o=>o.Owner).ToArray();index=0;Completed=0;openedInventory=0;haltReason="";dry=dryRun;stopping=false;Running=true;Enter("select");return true;
+ origin=v with{Roster=v.Roster.ToArray()};plan=approved==null?null:approved with{Owners=approved.Owners.Select(o=>o with{Picks=o.Picks.ToArray()}).ToArray()};owners=approved==null?v.Roster.ToArray():approved.Owners.Select(o=>o.Owner).ToArray();index=0;Completed=0;openedInventory=0;haltReason="";dry=dryRun;stopping=false;Running=true;Enter("select");return true;
  }catch(Exception ex){Finish("Abgelehnt: "+ex.Message);return false;}}
  void Enter(string phase){talkAdvanced=false;talkToken=0;Phase=phase;deadline=Now.AddSeconds(20);var label=phase switch{"select"=>"Retainer öffnen","menu"=>"Menü abwarten","capture"=>"Bestand lesen","transfer"=>"Items entnehmen","exit"=>"Inventar schließen","return"=>"Zur Retainerliste",_=>phase};Status=$"{(plan==null?"Einlesen":"Entnahme")}: {Completed}/{Total} Retainer · {label}";}
  public void Stop(){if(!Running)return;stopping=true;transfers.Stop();if(!transfers.Running)Finish("Gestoppt; keine weiteren Menüaktionen");}
  public void Tick(){if(!Running)return;try{
  if(stopping){if(transfers.Running)transfers.Tick();else Finish(haltReason==""?"Gestoppt; laufenden Vorgang abgeglichen":haltReason+"; laufenden Vorgang abgeglichen");return;}
- var v=nav.Observe();if(origin==null||v.Character!=origin.Character||!v.Roster.SequenceEqual(origin.Roster))throw new InvalidOperationException("Charakter/Retainerliste geändert");
+ var v=nav.Observe();if(origin==null||v.Character!=origin.Character)throw new InvalidOperationException("Charakter/Retainerliste geändert");
  if(game.IsCollision(out var reason))throw new InvalidOperationException(reason);
- if(Now>deadline)throw new TimeoutException("Menü/Aktionsausgang unklar; keine Wiederholung");
+ if(Now>=deadline)throw new TimeoutException("Menü/Aktionsausgang unklar; keine Wiederholung");
+ if(!v.RetainerDataReady){
+ if(Phase!="return"||v.Stage!=BellStage.Transition||v.Token!=0||v.Active!=0||v.Roster.Length!=0)throw new InvalidOperationException("Retainerdaten nicht bereit");
+ Status="Zur Retainerliste — warte auf frische Retainerdaten";return;
+ }
+ if(!v.Roster.SequenceEqual(origin.Roster))throw new InvalidOperationException("Charakter/Retainerliste geändert");
  ulong owner=owners[index];
  if(v.Stage==BellStage.Menu||v.Stage==BellStage.Inventory){if(v.Active!=owner)throw new InvalidOperationException("Unerwarteter Retainer geöffnet");}
  switch(Phase){

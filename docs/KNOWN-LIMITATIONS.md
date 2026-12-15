@@ -19,3 +19,6 @@ The user still observed a0.2.1 ownership rejection. The supplied export confirms
 
 ## 0.2.3 farewell scope
 The observed exact English farewell is now supported only after the run-owned Quit transition and only in return phase. This supersedes older blanket farewell-exclusion notes for that one recognized prompt. Other unknown/localized/personality variants remain blocked until independently verified. Prior first-retainer capture is observed; corrected full multi-retainer return/navigation remains unverified in-game.
+
+## 0.2.4 return transition
+Manager readiness may disappear during departure. Only the return phase waits, with no callbacks or cached identity, within the original timeout. Ready data must match original roster. A complete live multi-retainer scan remains unverified.
