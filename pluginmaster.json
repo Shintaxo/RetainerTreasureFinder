@@ -3,7 +3,7 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
-    "AssemblyVersion": "0.2.4.0",
+    "AssemblyVersion": "0.2.5.0",
     "Description": "Retainer inventory analysis, item icons, net-proceeds filters and confirmed withdrawals. Experimental Bell scan and cross-retainer navigation require client validation. No selling or listings. Third-party plugins may violate FFXIV Terms of Service.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Shintaxo/RetainerTreasureFinder",
@@ -19,12 +19,12 @@
     "LoadPriority": 0,
     "Punchline": "Review retainer stock, reserves and estimated sale proceeds.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.4/RetainerTreasureFinder-0.2.4.zip",
-    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.4/RetainerTreasureFinder-0.2.4.zip",
-    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.4/RetainerTreasureFinder-0.2.4.zip",
-    "LastUpdate": 1797304597,
+    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.5/RetainerTreasureFinder-0.2.5.zip",
+    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.5/RetainerTreasureFinder-0.2.5.zip",
+    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.5/RetainerTreasureFinder-0.2.5.zip",
+    "LastUpdate": 1797305181,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "Changelog": "0.2.4: Bounded no-action return wait for temporarily unavailable retainer manager data. Fresh roster, character/collision checks, original deadline and STOP preserved. Native calls explicitly reject unavailable data. 161 fixture checks; clean API15 build. Complete Bell round-trip and FPS remain client-unverified. Simulation ON/native OFF; no sales or blind retries."
+    "Changelog": "0.2.5: User-authorized sentence-independent selected-retainer Talk. Exact speaker/character/manager/active owner, expected phase, stable ready UI and one-shot lifecycle guards remain. Ten-retainer distinct-body sequence and 190 fixture checks pass; clean API15 build. Complete live scan/FPS unverified. Simulation ON/native OFF. No generic confirmations, sales or retries."
   }
 ]
