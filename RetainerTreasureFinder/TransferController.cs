@@ -34,7 +34,7 @@ public sealed class TransferController(IGameBridge bridge,Configuration config,A
  moving=live.Retainer.Slots.Single(s=>s.Container==current.Container&&s.Slot==current.Slot);
  if(!live.Player.Slots.Any(s=>s.ItemId==0))throw new InvalidOperationException("Player inventory full");
  before=live;moveSeenAt=null;deadline=Now.AddSeconds(8);
- Phase="menu";Status="Opening withdrawal menu";Log(current,"Withdrawal requested",0,"Request recorded; outcome not confirmed");
+ Phase="menu";Status="Preparing withdrawal";Log(current,"Withdrawal requested",0,"Request recorded; outcome not confirmed");
  bridge.OpenWithdrawal(moving,current.Quantity);return;
  }
  if(before==null||current==null||moving==null)throw new InvalidOperationException("Invalid withdrawal state");

@@ -1,4 +1,3 @@
-using Dalamud.Game.Text.SeStringHandling;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Dalamud.Game;
 using Dalamud.Plugin;
@@ -15,9 +14,8 @@ public sealed unsafe class GameBridge(IDalamudPluginInterface pi,IPlayerState pl
  public Live ReadWithdrawal(){
  var inv=Inventory();
  if(inv==null||(nint)inv!=inventoryToken||inventoryEpoch!=openInventoryEpoch)throw new InvalidOperationException("Retainer inventory replaced");
- return Read(withdrawalPhase is 1 or 2 || withdrawalPhase==3&&
- (Shown("ContextMenu")==null||contextEpoch==openMenuEpoch+1)&&
- (Shown("InputNumeric")==null||numericEpoch==openNumericEpoch+1&&amount<withdrawalSource!.Quantity));
+ if(Shown("ContextMenu")!=null)throw new InvalidOperationException("Unexpected context menu");
+ return Read((withdrawalPhase is 2 or 3)&&withdrawalSource is {} source&&amount<source.Quantity&&numericEpoch==openNumericEpoch+1);
  }
  Live Read(bool allowOwnDialog){
  if(!player.IsLoaded||player.ContentId==0)throw new InvalidOperationException("Not logged in");
@@ -49,73 +47,44 @@ public sealed unsafe class GameBridge(IDalamudPluginInterface pi,IPlayerState pl
  }catch{reason="Cannot check AutoRetainer IPC";return true;}
  reason="";return false;
  }
- // The game's context menu selects the destination; never write or split inventory slots directly.
+ // The Retainer agent selects the destination. Never write inventory slots directly.
  int withdrawalPhase,amount;
  StockSlot? withdrawalSource;
- nint inventoryToken;
+ nint inventoryToken,agentToken;
  uint ownerAddon;
  ulong withdrawalCharacter,withdrawalOwner;
- long contextEpoch,numericEpoch,inventoryEpoch,openMenuEpoch,openNumericEpoch,openInventoryEpoch;
- long contextSetups,contextFinalizations,numericSetups,numericFinalizations;
- long startContextSetups,startContextFinalizations,startNumericSetups,startNumericFinalizations;
- object? lastMenuLifecycleFailure;
- public object? WithdrawalMenuDiagnostics => lastMenuLifecycleFailure;
+ long numericEpoch,inventoryEpoch,openNumericEpoch,openInventoryEpoch;
  public void Lifecycle(Dalamud.Game.Addon.Lifecycle.AddonEvent type,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs args){
- bool setup=type==Dalamud.Game.Addon.Lifecycle.AddonEvent.PostSetup;
- if(args.AddonName=="ContextMenu"){if(setup)contextSetups++;else contextFinalizations++;}
- if(args.AddonName=="InputNumeric"){if(setup)numericSetups++;else numericFinalizations++;}
- switch(args.AddonName){case "ContextMenu":contextEpoch++;break;case "InputNumeric":numericEpoch++;break;default:inventoryEpoch++;break;}
+ if(args.AddonName=="InputNumeric")numericEpoch++;else inventoryEpoch++;
  }
  public void OpenWithdrawal(StockSlot source,int quantity){
- if(!framework.IsInFrameworkUpdateThread||withdrawalPhase!=0||source.Container<10000||source.Container>10006||source.Slot<0||source.Slot>=25||quantity<=0||quantity>source.Quantity)throw new InvalidOperationException("Invalid withdrawal request");
+ if(!framework.IsInFrameworkUpdateThread||withdrawalPhase!=0||source.Container<10000||source.Container>10006||source.Slot<0||source.Slot>=25||!source.Eligible||quantity<=0||quantity>source.Quantity)throw new InvalidOperationException("Invalid withdrawal request");
  var live=Read();if(IsCollision(out var reason))throw new InvalidOperationException(reason);
  if(!live.Retainer.Slots.Contains(source))throw new InvalidOperationException("Source slot changed");
- var inv=Inventory();var agent=AgentRetainer.Instance();var context=AgentInventoryContext.Instance();
- if(inv==null||agent==null||context==null||agent->GetAddonId()==0||inv->ShouldIgnoreInputs())throw new InvalidOperationException("Retainer menu unavailable");
- ownerAddon=agent->GetAddonId();inventoryToken=(nint)inv;openInventoryEpoch=inventoryEpoch;
- lastMenuLifecycleFailure=null;
- startContextSetups=contextSetups;startContextFinalizations=contextFinalizations;
- startNumericSetups=numericSetups;startNumericFinalizations=numericFinalizations;
- openMenuEpoch=contextEpoch;openNumericEpoch=numericEpoch;
+ var inv=Inventory();var agent=AgentRetainer.Instance();
+ if(inv==null||agent==null||!agent->IsAgentActive()||agent->GetAddonId()==0||inv->ShouldIgnoreInputs())throw new InvalidOperationException("Retainer agent unavailable");
+ ownerAddon=agent->GetAddonId();agentToken=(nint)agent;inventoryToken=(nint)inv;openInventoryEpoch=inventoryEpoch;
+ openNumericEpoch=numericEpoch;
  withdrawalCharacter=live.Player.Character;withdrawalOwner=live.Retainer.Owner;withdrawalSource=source;amount=quantity;withdrawalPhase=1;
- context->OpenForItemSlot((InventoryType)source.Container,source.Slot,0,ownerAddon);
  }
  public bool AdvanceWithdrawal(){
- if(!framework.IsInFrameworkUpdateThread||withdrawalSource is not {} source||withdrawalPhase is not (1 or 2))throw new InvalidOperationException("No owned withdrawal menu");
+ if(!framework.IsInFrameworkUpdateThread||withdrawalSource is not {} source||withdrawalPhase is not (1 or 2))throw new InvalidOperationException("No pending withdrawal");
  var live=ReadWithdrawal();if(IsCollision(out var reason))throw new InvalidOperationException(reason);
- var inv=Inventory();var context=AgentInventoryContext.Instance();var agent=AgentRetainer.Instance();
- if(inv==null||(nint)inv!=inventoryToken||inventoryEpoch!=openInventoryEpoch||agent==null||agent->GetAddonId()!=ownerAddon||context==null||
- context->OwnerAddonId!=ownerAddon||context->TargetInventoryId!=(InventoryType)source.Container||context->TargetInventorySlotId!=source.Slot||
- (live.Player.Character!=withdrawalCharacter||live.Retainer.Owner!=withdrawalOwner||!live.Retainer.Slots.Contains(source)))throw new InvalidOperationException("Withdrawal menu ownership lost");
- var menu=Shown("ContextMenu");var numeric=Shown("InputNumeric");
+ var inv=Inventory();var agent=AgentRetainer.Instance();
+ if(inv==null||(nint)inv!=inventoryToken||inventoryEpoch!=openInventoryEpoch||agent==null||(nint)agent!=agentToken||
+ !agent->IsAgentActive()||agent->GetAddonId()!=ownerAddon||live.Player.Character!=withdrawalCharacter||
+ live.Retainer.Owner!=withdrawalOwner||!live.Retainer.Slots.Contains(source))throw new InvalidOperationException("Withdrawal ownership lost");
+ var numeric=Shown("InputNumeric");
  if(withdrawalPhase==1){
- if(numeric!=null)throw new InvalidOperationException("Unexpected quantity dialog");
- if(menu==null||!menu->IsReady||menu->ShouldIgnoreInputs())return false;
- if(contextEpoch!=openMenuEpoch+1||numericEpoch!=openNumericEpoch){
- lastMenuLifecycleFailure=new{contextSetups=contextSetups-startContextSetups,contextFinalizations=contextFinalizations-startContextFinalizations,
- numericSetups=numericSetups-startNumericSetups,numericFinalizations=numericFinalizations-startNumericFinalizations};
- throw new InvalidOperationException("Withdrawal menu replaced");
- }
+ if(numeric!=null||numericEpoch!=openNumericEpoch||inv->ShouldIgnoreInputs())throw new InvalidOperationException("Unexpected withdrawal UI");
  bool partial=amount<source.Quantity;
- uint row=partial?773u:98u;
- string label=data.GetExcelSheet<Addon>().GetRow(row).Text.ExtractText();
- int index=-1,count=0;
- foreach(var entry in context->EventParams){
- if(entry.Type!=AtkValueType.String)continue;
- if(entry.String.Value==null||count>=32)throw new InvalidOperationException("Invalid withdrawal menu entries");
- if(SeString.Parse(entry.String).TextValue==label){if(index>=0||label.Length==0)throw new InvalidOperationException("Ambiguous withdrawal entry");index=count;}
- count++;
- }
- if(index<0||context->IsContextItemDisabled(index)||context->ContextCallbackInfos==null)throw new InvalidOperationException("Withdrawal entry unavailable");
- var entryInfo=context->ContextCallbackInfos[index];
- if(entryInfo.LabelId!=row||entryInfo.Handler!=&agent->InventoryContextEvent||entryInfo.CallbackParam!=(partial?3ul:0ul))throw new InvalidOperationException("Unexpected withdrawal action");
  withdrawalPhase=partial?2:3;
- var args=stackalloc AtkValue[5];for(int i=0;i<5;i++)args[i]=new(){Type=AtkValueType.Int,Int=i==1?index:0};
- menu->FireCallback(5,args,true);
+ // Retainer commands: 0 = Retrieve, 3 = Retrieve Quantity.
+ agent->HandleCallback((uint)source.Slot,(InventoryType)source.Container,(InventoryContextFlag)0,partial?3ul:0ul);
  return !partial;
  }
  if(numeric==null||!numeric->IsReady||numeric->ShouldIgnoreInputs())return false;
- if(menu!=null||numericEpoch!=openNumericEpoch+1||(numeric->ParentId!=ownerAddon&&numeric->BlockedParentId!=ownerAddon))
+ if(numericEpoch!=openNumericEpoch+1||(numeric->ParentId!=ownerAddon&&numeric->BlockedParentId!=ownerAddon))
  throw new InvalidOperationException("Quantity dialog ownership lost");
  if(numeric->AtkValues==null||numeric->AtkValuesCount<5||numeric->AtkValues[2].Type!=AtkValueType.UInt||numeric->AtkValues[3].Type!=AtkValueType.UInt||
  numeric->AtkValues[2].UInt!=1||numeric->AtkValues[3].UInt!=source.Quantity)throw new InvalidOperationException("Unexpected withdrawal quantity limits");

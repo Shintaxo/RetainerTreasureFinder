@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.4
+- Uses the Retainer agent directly. No context menu. Experimental; not verified in game.
+
 ## 0.4.3
 - Adds menu event counts to diagnostics and reports the loaded version. Not a withdrawal fix.
 
@@ -16,8 +19,5 @@
 - Clean blue toolbar with larger buttons and a separate Stop action.
 - English interface: Inventory, History, Settings and Help.
 - Shorter settings, messages and documentation.
-
-## 0.3.0
-All captured stock, item checkboxes, quantities and All shortcuts.
 
 [Earlier changes](https://github.com/Shintaxo/RetainerTreasureFinder/blob/main/docs/development/HISTORY.md)
