@@ -3,6 +3,7 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
+    "IconUrl": "https://raw.githubusercontent.com/Shintaxo/RetainerTreasureFinder/f5ae3405292721df4b3696ecd42341a9ae2156c6/images/icon.png",
     "AssemblyVersion": "0.4.4.0",
     "Description": "Scan retainers, check item values and withdraw selected quantities. No selling or listings. Experimental; third-party plugins may violate FFXIV terms.",
     "ApplicableVersion": "any",
