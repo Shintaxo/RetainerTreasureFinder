@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+- Waits at least one second to verify each stack withdrawal.
+- Sort by unit price and see estimated Gil for all retainers or the selected quantities.
+- Experimental: withdrawal persistence has not been verified in game.
+
+
 ## 0.4.0
 - Clean blue toolbar with larger buttons and a separate Stop action.
 - English interface: Inventory, History, Settings and Help.

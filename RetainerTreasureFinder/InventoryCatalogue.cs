@@ -17,6 +17,16 @@ public static class InventoryCatalogue {
  var stocks=Analysis.Unique(input,character);if(!InventoryCoverage.Assess(stocks,character,c,now).Ready)return new();
  return stocks.SelectMany(s=>s.Slots).Where(s=>s.Eligible&&!c.Blacklist.Contains(s.ItemId)).GroupBy(s=>s.ItemId).ToDictionary(g=>g.Key,g=>(int)Math.Clamp(g.Sum(s=>(long)s.Quantity)-Math.Max(0,c.Reserves.GetValueOrDefault(g.Key)),0,int.MaxValue));
  }
+ public static (decimal Stock,decimal Selected,bool UnpricedStock,bool UnpricedSelected) Values(IEnumerable<Candidate> rows,Dictionary<(ulong,Key),int> selected){
+ decimal stock=0,pickup=0;bool unpricedStock=false,unpricedSelected=false;
+ foreach(var row in rows){
+ var quantity=selected.GetValueOrDefault((row.Stock.Owner,row.Key));
+ if(row.Estimate.Unit<=0){unpricedStock=true;unpricedSelected|=quantity>0;continue;}
+ stock+=(decimal)row.Estimate.Unit*row.Total;
+ pickup+=(decimal)row.Estimate.Unit*quantity;
+ }
+ return (stock,pickup,unpricedStock,unpricedSelected);
+ }
  public static int Limit(Candidate row,Dictionary<uint,int> budgets,Dictionary<(ulong,Key),int> selected){
  long other=selected.Where(x=>x.Key.Item2.ItemId==row.Key.ItemId&&x.Key!=(row.Stock.Owner,row.Key)).Sum(x=>(long)Math.Max(0,x.Value));
  return (int)Math.Max(0,Math.Min(row.Available,budgets.GetValueOrDefault(row.Key.ItemId)-other));

@@ -5,6 +5,7 @@ public sealed class TransferController(IGameBridge bridge,Configuration config,A
  readonly Queue<Pick> queue=new(); readonly Dictionary<uint,int> spent=new();
  Live? before; Pick? current; StockSlot? moving; StockSlot? destination;
  ulong character,owner; DateTimeOffset deadline; bool stopping;
+ DateTimeOffset? moveSeenAt;
  public bool Running {get;private set;}
  public string Status {get;private set;}="Ready — nothing selected";
  public List<Receipt> Receipts {get;}=new();
@@ -32,7 +33,7 @@ public sealed class TransferController(IGameBridge bridge,Configuration config,A
  if(current.Quantity+spent.GetValueOrDefault(current.Key.ItemId)>Analysis.Available(config.Snapshots,character,current.Key.ItemId,config,Now))throw new InvalidOperationException("Protected amount changed");
  moving=live.Retainer.Slots.Single(s=>s.Container==current.Container&&s.Slot==current.Slot);
  destination=live.Player.Slots.FirstOrDefault(s=>s.ItemId==0)??throw new InvalidOperationException("Player inventory full");
- before=live;deadline=Now.AddSeconds(8);
+ before=live;moveSeenAt=null;deadline=Now.AddSeconds(8);
  if(current.Quantity<moving.Quantity){if(!live.Retainer.Slots.Any(s=>s.ItemId==0))throw new InvalidOperationException("Partial withdrawal needs an empty retainer slot");Phase="split";Status="Splitting stack; waiting for result";Log(current,"Split requested",0,"Request recorded; outcome not confirmed");bridge.Split(moving,current.Quantity);}
  else {Phase="move";Status="Transfer requested; checking inventories";Log(current,"Transfer requested",0,"Request recorded; outcome not confirmed");bridge.Move(moving,destination);}
  return;
@@ -51,15 +52,18 @@ public sealed class TransferController(IGameBridge bridge,Configuration config,A
  reason=Analysis.ValidatePick(p,live.Retainer,live.Player,config.Snapshots,config,Now);if(reason!="")throw new InvalidOperationException(reason);
  if(current.Quantity+spent.GetValueOrDefault(current.Key.ItemId)>Analysis.Available(config.Snapshots,character,current.Key.ItemId,config,Now))throw new InvalidOperationException("Protected amount changed after split");
  destination=live.Player.Slots.FirstOrDefault(s=>s.ItemId==0)??throw new InvalidOperationException("No empty destination slot");
- before=live;deadline=Now.AddSeconds(8);Phase="move";Log(current,"Transfer requested",0,"Request recorded; outcome not confirmed");bridge.Move(moving,destination);return;
+ before=live;moveSeenAt=null;deadline=Now.AddSeconds(8);Phase="move";Log(current,"Transfer requested",0,"Request recorded; outcome not confirmed");bridge.Move(moving,destination);return;
  }
  }else if(Phase=="move"){
  var target=live.Player.Slots.Single(s=>s.Container==destination.Container&&s.Slot==destination.Slot);
  var source=live.Retainer.Slots.Single(s=>s.Container==moving.Container&&s.Slot==moving.Slot);
  if(playerDelta==current.Quantity&&retainerDelta==current.Quantity&&target.ItemId==current.Key.ItemId&&target.Hq==current.Key.Hq&&target.Quantity==current.Quantity&&source.ItemId==0){
  if(!OnlyMoveChanged(before,live,moving,destination))throw new InvalidOperationException("Additional inventory change; reconciliation required");
+ var now=Now;moveSeenAt??=now;
+ if(now-moveSeenAt.Value<TimeSpan.FromSeconds(1)){Status="Waiting for inventory to settle";return;}
  Log(current,"Transfer",current.Quantity,"Confirmed by source and destination inventories");spent[current.Key.ItemId]=spent.GetValueOrDefault(current.Key.ItemId)+current.Quantity;Phase="ready";before=null;current=null;Status="Transfer confirmed";return;
  }
+ if(moveSeenAt.HasValue)throw new InvalidOperationException("Inventory changed during transfer verification; check both inventories");
  if(playerDelta!=0||retainerDelta!=0){Log(current,"Transfer",Math.Max(0,Math.Min(playerDelta,retainerDelta)),"Partial/unclear; stopped without retry");current=null;throw new InvalidOperationException("Partial transfer/unexpected change");}
  }
  if(Now>deadline)throw new TimeoutException("Outcome unknown. Check inventories; no automatic retry.");

@@ -38,10 +38,13 @@ TransferController Controller()=>new(fake,cfg,Remember,()=>now);
 var pick=new Pick(10000,0,new(10,false),20,20,"Test");var t=Controller();
 Check(!t.Start([pick],false,false,1,2),"Confirmation mandatory");
 Check(t.Start([pick],true,true,1,2)&&fake.Moves==0&&fake.Splits==0,"Dry-run emits no moves or splits");
-Check(t.Start([pick],true,false,1,2)&&!t.Start([pick],true,false,1,2),"Repeated clicks do not start a second execution");t.Tick();fake.CompleteMove();t.Tick();t.Tick();
+Check(t.Start([pick],true,false,1,2)&&!t.Start([pick],true,false,1,2),"Repeated clicks do not start a second execution");t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();
 Check(!t.Running&&fake.Moves==1&&t.Receipts.Last().Observed==20,"Whole stack verified by source and destination");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var part=pick with{Quantity=5};Check(t.Start([part],true,false,1,2),"Partial quantity plan accepted");t.Tick();Check(fake.Splits==1&&fake.Moves==0,"Partial plan splits before movement");fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();t.Tick();Check(t.Receipts.Last().Observed==5,"Partial quantity verifies exact split and exact destination");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Stop();fake.CompleteMove();t.Tick();t.Tick();Check(fake.Moves==1&&!t.Running&&t.Receipts.Last().Observed==20,"Stop observes in-flight completion without further movements");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();fake.CompleteMove();t.Tick();
+now=now.AddMilliseconds(999);t.Tick();Check(t.Running&&t.Receipts.All(r=>r.Observed==0),"Transient inventory change is not confirmed within one second");
+fake.Live=new(bags,ret,[2,3]);now=now.AddMilliseconds(1);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Receipts.All(r=>r.Observed==0),"Rollback during verification aborts without retry");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var part=pick with{Quantity=5};Check(t.Start([part],true,false,1,2),"Partial quantity plan accepted");t.Tick();Check(fake.Splits==1&&fake.Moves==0,"Partial plan splits before movement");fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();Check(t.Receipts.Last().Observed==5,"Partial quantity verifies exact split and exact destination");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Stop();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();Check(fake.Moves==1&&!t.Running&&t.Receipts.Last().Observed==20,"Stop observes in-flight completion without further movements");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([part],true,false,1,2);t.Tick();t.Stop();fake.CompleteSplit();t.Tick();Check(fake.Moves==0&&!t.Running,"Stop after split leaves item with retainer");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();now=now.AddSeconds(9);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Status.Contains("unknown"),"Unknown outcome times out without retry");
 now=DateTimeOffset.UtcNow;
@@ -59,7 +62,7 @@ fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.JournalChan
 Check(Enumerable.Range(0,4).All(i=>InventoryLayout.ValidContainer(i,35,true,true))&&Enumerable.Range(10000,7).All(i=>InventoryLayout.ValidContainer(i,25,true,true)),"Verified 140 player and 175 retainer slot layout");
 Check(!InventoryLayout.ValidContainer(10000,35,true,true)&&!InventoryLayout.ValidContainer(10000,25,false,true)&&!InventoryLayout.ValidContainer(12002,25,true,true)&&!InventoryLayout.ValidContainer(0,35,true,false),"Wrong-sized, unloaded, missing and forbidden containers fail closed");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();Check(!t.Start([pick with{Quantity=10},new(10000,1,new(10,true),15,30,"HQ")],true,false,1,2),"NQ and HQ picks share one reserve budget");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick with{Quantity=10},new(10000,1,new(10,true),10,30,"HQ")],true,false,1,2);t.Tick();fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();cfg.Reserves[10]=85;t.Tick();Check(!t.Running&&fake.Moves==1,"Spent budget plus new reserve stops later queued quality");cfg.Reserves[10]=80;
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick with{Quantity=10},new(10000,1,new(10,true),10,30,"HQ")],true,false,1,2);t.Tick();fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();cfg.Reserves[10]=85;t.Tick();Check(!t.Running&&fake.Moves==1,"Spent budget plus new reserve stops later queued quality");cfg.Reserves[10]=80;
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();fake.CompleteMove();fake.Live=fake.Live with{Player=fake.Live.Player with{Slots=fake.Live.Player.Slots.Select(s=>s.Slot==0?s with{Quantity=s.Quantity+1}:s).ToList()}};t.Tick();Check(!t.Running&&fake.Moves==1,"Unrelated inventory mutation prevents clean acknowledgement");
 // Synthetic shape of reported coverage: player + one captured retainer + three unknown owners.
 var unknownOwners=Enumerable.Range(4,3).Select(i=>Snap((ulong)i) with{Updated=DateTimeOffset.MinValue}).ToList();
@@ -102,6 +105,11 @@ var cb=bags with{Updated=catalogueNow};var cr=ret with{Updated=catalogueNow};var
 catalogueCfg.Snapshots=[cb,cr,cr2];catalogueCfg.Reserves[10]=80;
 var catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);
 Check(catalogue.Count==3&&catalogue.All(r=>r.Estimate.Unit==0),"All owner/HQ rows visible without any market data or price threshold");
+var priced=catalogue[0] with{Estimate=catalogue[0].Estimate with{Unit=123}};
+var unpriced=catalogue[1];
+var values=InventoryCatalogue.Values([priced,unpriced],new(){[(priced.Stock.Owner,priced.Key)]=2,[(unpriced.Stock.Owner,unpriced.Key)]=1});
+Check(values==(priced.Total*123m,246m,true,true),"Gil totals use full stock and selected quantities separately and flag missing prices");
+
 var budgets=InventoryCatalogue.Budgets(catalogueCfg.Snapshots,1,catalogueCfg,catalogueNow);
 var selections=new Dictionary<(ulong,Key),int>();InventoryCatalogue.SelectAll(catalogue,budgets,selections);
 Check(selections.Values.Sum()==20,"Select all shares reserve budget across owners and NQ/HQ");
