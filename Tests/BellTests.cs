@@ -24,7 +24,7 @@ public static class BellTests {
  check(Reject(()=>plan.Validate(config,now.AddMinutes(11))),"Expired aggregate approval rejected");config.Reserves[10]=1;check(Reject(()=>plan.Validate(config,now)),"Reserve policy change invalidates approval");config.Reserves.Clear();
  var old=config.Snapshots.Single(s=>s.Owner==2);config.Snapshots.Remove(old);config.Snapshots.Add(old with{Slots=old.Slots.Select(s=>s.ItemId==10?s with{Quantity=9}:s).ToList()});check(Reject(()=>plan.Validate(config,now)),"Changed approved slot cannot be silently substituted");
  Reset();tx=new(world,config,Remember,()=>now);bell=new(world,world,tx,config,Remember,()=>now);check(bell.StartPlan(plan,true,true),"Aggregate dry-run accepts bound plan");for(int i=0;i<30&&bell.Running;i++){bell.Tick();now=now.AddSeconds(3);}check(!bell.Running&&bell.Completed==2&&world.Moves==0&&world.Splits==0,"Aggregate dry-run navigates without item callbacks");
- Reset();tx=new(world,config,Remember,()=>now);bell=new(world,world,tx,config,Remember,()=>now);plan=plan with{Created=now};check(bell.StartPlan(plan,false,true),"Confirmed aggregate native fixture starts");for(int i=0;i<70&&bell.Running;i++){bell.Tick();now=now.AddSeconds(1);}check(!bell.Running&&bell.Completed==2&&world.Moves==2&&world.Splits==1&&tx.Receipts.Where(r=>r.Action=="Transfer").Sum(r=>r.Observed)==12,"Cross-retainer fixture transfers and split reconcile before navigation");
+ Reset();tx=new(world,config,Remember,()=>now);bell=new(world,world,tx,config,Remember,()=>now);plan=plan with{Created=now};check(bell.StartPlan(plan,false,true),"Confirmed aggregate native fixture starts");for(int i=0;i<70&&bell.Running;i++){bell.Tick();now=now.AddSeconds(1);}check(!bell.Running&&bell.Completed==2&&world.Moves==2&&world.Splits==1&&tx.Receipts.Where(r=>r.Action=="Transfer").Sum(r=>r.Observed)==12,"Cross-retainer fixture whole and partial withdrawals reconcile before navigation");
  Reset();world.Uncertain=true;tx=new(world,config,Remember,()=>now);bell=new(world,world,tx,config,Remember,()=>now);plan=plan with{Created=now};bell.StartPlan(plan,false,true);for(int i=0;i<50&&bell.Running;i++){bell.Tick();now=now.AddSeconds(1);}check(!bell.Running&&world.Selects==1&&world.Moves==1&&world.Leaves==0,"Unknown move prevents next owner and cleanup");
  Reset();tx=new(world,config,Remember,()=>now);bell=new(world,world,tx,config,Remember,()=>now);bell.StartScan(true);bell.Tick();world.Character=9;bell.Tick();check(!bell.Running&&world.Opens==0,"Character switch aborts navigation");
  Reset();world.Player=world.Player with{Slots=world.Player.Slots.Select((s,i)=>i<139?s with{ItemId=99,Quantity=1,Eligible=true,StackSize=1,Name="Occupied"}:s).ToList()};config.Snapshots=[world.Player,world.Stocks[2],world.Stocks[3]];tx=new(world,config,Remember,()=>now);bell=new(world,world,tx,config,Remember,()=>now);plan=plan with{Created=now};check(!bell.StartPlan(plan,true,true)&&world.Selects==0,"Aggregate simulation rejects combined destination overflow");
@@ -114,7 +114,17 @@ public static class BellTests {
  public void LeaveRetainer(BellView v){Leaves++;if(FarewellFlow){Stage=BellStage.Talk;Context=TalkContext.Farewell;}else{Stage=BellStage.List;Active=0;}}
  public Live Read()=>new(Player with{Updated=clock()},Stocks[Active] with{Updated=clock()},Roster.ToList());
  public bool IsCollision(out string reason){reason="Fixture collision";return Collision;}
- public void Move(StockSlot source,StockSlot target){Moves++;if(Uncertain)return;var ret=Stocks[Active];Stocks[Active]=ret with{Slots=ret.Slots.Select(s=>s.Container==source.Container&&s.Slot==source.Slot?s with{ItemId=0,Hq=false,Quantity=0,Eligible=false,StackSize=0,Name=""}:s).ToList()};Player=Player with{Slots=Player.Slots.Select(s=>s.Container==target.Container&&s.Slot==target.Slot?source with{Container=s.Container,Slot=s.Slot}:s).ToList()};}
- public void Split(StockSlot source,int amount){Splits++;var ret=Stocks[Active];var empty=ret.Slots.First(s=>s.ItemId==0);Stocks[Active]=ret with{Slots=ret.Slots.Select(s=>s.Container==source.Container&&s.Slot==source.Slot?s with{Quantity=s.Quantity-amount}:s.Container==empty.Container&&s.Slot==empty.Slot?source with{Container=s.Container,Slot=s.Slot,Quantity=amount}:s).ToList()};}
+ StockSlot? pending;int quantity;bool prompt;
+ public void OpenWithdrawal(StockSlot source,int amount){pending=source;quantity=amount;prompt=false;}
+ public bool AdvanceWithdrawal(){
+ var source=pending!;
+ if(quantity<source.Quantity&&!prompt){prompt=true;Splits++;return false;}
+ Moves++;if(Uncertain)return true;
+ var target=Player.Slots.Last(s=>s.ItemId==0);var ret=Stocks[Active];
+ Stocks[Active]=ret with{Slots=ret.Slots.Select(s=>s!=source?s:quantity==s.Quantity?s with{ItemId=0,Hq=false,Quantity=0,Eligible=false,StackSize=0,Name=""}:s with{Quantity=s.Quantity-quantity}).ToList()};
+ Player=Player with{Slots=Player.Slots.Select(s=>s==target?source with{Container=s.Container,Slot=s.Slot,Quantity=quantity}:s).ToList()};
+ return true;
+ }
+ public void EndWithdrawal(){pending=null;}
  }
 }

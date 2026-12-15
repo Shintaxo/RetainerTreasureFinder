@@ -38,20 +38,20 @@ TransferController Controller()=>new(fake,cfg,Remember,()=>now);
 var pick=new Pick(10000,0,new(10,false),20,20,"Test");var t=Controller();
 Check(!t.Start([pick],false,false,1,2),"Confirmation mandatory");
 Check(t.Start([pick],true,true,1,2)&&fake.Moves==0&&fake.Splits==0,"Dry-run emits no moves or splits");
-Check(t.Start([pick],true,false,1,2)&&!t.Start([pick],true,false,1,2),"Repeated clicks do not start a second execution");t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();
+Check(t.Start([pick],true,false,1,2)&&!t.Start([pick],true,false,1,2),"Repeated clicks do not start a second execution");t.Tick();t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();
 Check(!t.Running&&fake.Moves==1&&t.Receipts.Last().Observed==20,"Whole stack verified by source and destination");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();fake.CompleteMove();t.Tick();
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Tick();fake.CompleteMove();t.Tick();
 now=now.AddMilliseconds(999);t.Tick();Check(t.Running&&t.Receipts.All(r=>r.Observed==0),"Transient inventory change is not confirmed within one second");
 fake.Live=new(bags,ret,[2,3]);now=now.AddMilliseconds(1);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Receipts.All(r=>r.Observed==0),"Rollback during verification aborts without retry");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var part=pick with{Quantity=5};Check(t.Start([part],true,false,1,2),"Partial quantity plan accepted");t.Tick();Check(fake.Splits==1&&fake.Moves==0,"Partial plan splits before movement");fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();Check(t.Receipts.Last().Observed==5,"Partial quantity verifies exact split and exact destination");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Stop();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();Check(fake.Moves==1&&!t.Running&&t.Receipts.Last().Observed==20,"Stop observes in-flight completion without further movements");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([part],true,false,1,2);t.Tick();t.Stop();fake.CompleteSplit();t.Tick();Check(fake.Moves==0&&!t.Running,"Stop after split leaves item with retainer");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();now=now.AddSeconds(9);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Status.Contains("unknown"),"Unknown outcome times out without retry");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var part=pick with{Quantity=5};Check(t.Start([part],true,false,1,2),"Partial quantity plan accepted");t.Tick();t.Tick();Check(fake.Moves==0,"Partial withdrawal awaits quantity prompt");t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();Check(t.Receipts.Last().Observed==5,"Exact partial withdrawal uses the original source stack");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Tick();t.Stop();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();t.Tick();Check(fake.Moves==1&&!t.Running&&t.Receipts.Last().Observed==20,"Stop observes in-flight completion without further movements");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([part],true,false,1,2);t.Tick();t.Tick();t.Stop();t.Tick();Check(fake.Moves==0&&!t.Running,"Stop before quantity confirmation never dispatches withdrawal");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Tick();now=now.AddSeconds(9);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Status.Contains("unknown"),"Unknown outcome times out without retry");
 now=DateTimeOffset.UtcNow;
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);fake.Live=fake.Live with{Retainer=ret with{Owner=3}};t.Tick();Check(!t.Running&&fake.Moves==0,"Retainer changed before movement aborts");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);fake.Collision=true;t.Tick();Check(!t.Running&&fake.Moves==0,"Colliding automation aborts");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);fake.ThrowRead=true;t.Tick();Check(!t.Running&&fake.Moves==0,"Closed UI fails closed");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();fake.CompleteMove(5);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Receipts.Last().Observed==5,"Unexpected partial transfer records observed amount and stops");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Tick();fake.CompleteMove(5);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Receipts.Last().Observed==5,"Unexpected partial transfer records observed amount and stops");
 fake.Reset(new(bags with{Slots=Enumerable.Range(0,140).Select(i=>Slot(i/35,i%35)).ToList()},ret,[2,3]));Remember(fake.Live);t=Controller();Check(!t.Start([pick],true,false,1,2)&&fake.Moves==0,"Full inventory rejects plan");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();Check(!t.Start([pick,pick],true,false,1,2),"Duplicate slot rejected at confirmation");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();Check(!t.Start([pick],true,false,1,99)&&fake.Moves==0,"Confirmation bound to exact previewed retainer");
@@ -62,8 +62,8 @@ fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.JournalChan
 Check(Enumerable.Range(0,4).All(i=>InventoryLayout.ValidContainer(i,35,true,true))&&Enumerable.Range(10000,7).All(i=>InventoryLayout.ValidContainer(i,25,true,true)),"Verified 140 player and 175 retainer slot layout");
 Check(!InventoryLayout.ValidContainer(10000,35,true,true)&&!InventoryLayout.ValidContainer(10000,25,false,true)&&!InventoryLayout.ValidContainer(12002,25,true,true)&&!InventoryLayout.ValidContainer(0,35,true,false),"Wrong-sized, unloaded, missing and forbidden containers fail closed");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();Check(!t.Start([pick with{Quantity=10},new(10000,1,new(10,true),15,30,"HQ")],true,false,1,2),"NQ and HQ picks share one reserve budget");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick with{Quantity=10},new(10000,1,new(10,true),10,30,"HQ")],true,false,1,2);t.Tick();fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();cfg.Reserves[10]=85;t.Tick();Check(!t.Running&&fake.Moves==1,"Spent budget plus new reserve stops later queued quality");cfg.Reserves[10]=80;
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();fake.CompleteMove();fake.Live=fake.Live with{Player=fake.Live.Player with{Slots=fake.Live.Player.Slots.Select(s=>s.Slot==0?s with{Quantity=s.Quantity+1}:s).ToList()}};t.Tick();Check(!t.Running&&fake.Moves==1,"Unrelated inventory mutation prevents clean acknowledgement");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick with{Quantity=10},new(10000,1,new(10,true),10,30,"HQ")],true,false,1,2);t.Tick();t.Tick();t.Tick();fake.CompleteMove();t.Tick();now=now.AddSeconds(1);t.Tick();cfg.Reserves[10]=85;t.Tick();Check(!t.Running&&fake.Moves==1,"Spent budget plus new reserve stops later queued quality");cfg.Reserves[10]=80;
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Tick();fake.CompleteMove();fake.Live=fake.Live with{Player=fake.Live.Player with{Slots=fake.Live.Player.Slots.Select(s=>s.Slot==0?s with{Quantity=s.Quantity+1}:s).ToList()}};t.Tick();Check(!t.Running&&fake.Moves==1,"Unrelated inventory mutation prevents clean acknowledgement");
 // Synthetic shape of reported coverage: player + one captured retainer + three unknown owners.
 var unknownOwners=Enumerable.Range(4,3).Select(i=>Snap((ulong)i) with{Updated=DateTimeOffset.MinValue}).ToList();
 var reportedShape=new[]{bags,ret}.Concat(unknownOwners).ToList();
@@ -83,7 +83,7 @@ capture.Block("Retainerfenster geschlossen");Check(capture.Phase=="blocked"&&cap
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var initialStatus=t.Status;t.Stop();t.Stop();
 Check(!t.Running&&t.Phase=="idle"&&t.Status==initialStatus&&fake.Moves==0&&fake.Splits==0,"Repeated idle Stop never claims pending native action");
 t.Start([pick],true,true,1,2);var dryStatus=t.Status;t.Stop();Check(t.Status==dryStatus,"Idle Stop preserves completed dry-run result");
-t.Start([pick],true,false,1,2);t.Tick();now=now.AddSeconds(9);t.Tick();var unknownStatus=t.Status;t.Stop();
+t.Start([pick],true,false,1,2);t.Tick();t.Tick();now=now.AddSeconds(9);t.Tick();var unknownStatus=t.Status;t.Stop();
 Check(t.Status==unknownStatus&&t.Status.Contains("unknown")&&fake.Moves==1,"Idle Stop preserves unknown-outcome warning and never retries");now=DateTimeOffset.UtcNow;
 var handler=new MockHttp();using(var api=new UniversalisClient(handler)){
  var data=await api.Fetch(21,[10],CancellationToken.None);Check(data[10].Sales[0].Hq&&data[10].Uploaded.HasValue,"API single shape, HQ history and milliseconds upload parsed");
@@ -135,15 +135,16 @@ Check(LegacyCopy.Translate("Abbruch: Aktionsausgang unbekannt; BestÃ¤nde neu prÃ
 BellTests.Run(Check);
 Console.WriteLine($"RESULT: {passed} checks passed; these are fixture tests, NOT in-game evidence.");
 sealed class Fake(Live initial):IGameBridge {
- public Live Live=initial;public int Moves,Splits;public bool Collision,ThrowRead;StockSlot? source,target;int split;
- public void Reset(Live live){Live=live;Moves=Splits=0;Collision=ThrowRead=false;source=target=null;}
+ public Live Live=initial;public int Moves,Splits;public bool Collision,ThrowRead;StockSlot? source,target;int amount;bool prompt;
+ public void Reset(Live live){Live=live;Moves=Splits=0;Collision=ThrowRead=false;source=target=null;prompt=false;}
  public Live Read()=>ThrowRead?throw new InvalidOperationException("UI closed"):Live;
  public bool IsCollision(out string reason){reason="Other automation";return Collision;}
- public void Move(StockSlot s,StockSlot d){Moves++;source=s;target=d;}
- public void Split(StockSlot s,int amount){Splits++;source=s;split=amount;}
+ public void OpenWithdrawal(StockSlot s,int n){source=s;amount=n;prompt=false;}
+ public bool AdvanceWithdrawal(){if(amount<source!.Quantity&&!prompt){prompt=true;return false;}Moves++;target=Live.Player.Slots.Last(s=>s.ItemId==0);return true;}
+ public void EndWithdrawal(){}
  static StockSlot Empty(StockSlot s)=>s with{ItemId=0,Hq=false,Quantity=0,Eligible=false,StackSize=0,Name=""};
- public void CompleteMove(int? quantity=null){var n=quantity??source!.Quantity;Live=Live with{Player=Live.Player with{Slots=Live.Player.Slots.Select(s=>s.Container==target!.Container&&s.Slot==target.Slot?source! with{Container=s.Container,Slot=s.Slot,Quantity=n}:s).ToList()},Retainer=Live.Retainer with{Slots=Live.Retainer.Slots.Select(s=>s.Container==source!.Container&&s.Slot==source.Slot?(s.Quantity==n?Empty(s):s with{Quantity=s.Quantity-n}):s).ToList()}};}
- public void CompleteSplit(){var empty=Live.Retainer.Slots.First(s=>s.ItemId==0);Live=Live with{Retainer=Live.Retainer with{Slots=Live.Retainer.Slots.Select(s=>s.Container==source!.Container&&s.Slot==source.Slot?s with{Quantity=s.Quantity-split}:s.Container==empty.Container&&s.Slot==empty.Slot?source! with{Container=s.Container,Slot=s.Slot,Quantity=split}:s).ToList()}};}
+ public void CompleteMove(int? quantity=null){var n=quantity??amount;Live=Live with{Player=Live.Player with{Slots=Live.Player.Slots.Select(s=>s.Container==target!.Container&&s.Slot==target.Slot?source! with{Container=s.Container,Slot=s.Slot,Quantity=n}:s).ToList()},Retainer=Live.Retainer with{Slots=Live.Retainer.Slots.Select(s=>s.Container==source!.Container&&s.Slot==source.Slot?(s.Quantity==n?Empty(s):s with{Quantity=s.Quantity-n}):s).ToList()}};}
+
 }
 sealed class MockHttp:HttpMessageHandler {
  public int Count;public int RetrySeconds=1;public bool Fail;public string? History;public List<Uri> Urls=new();

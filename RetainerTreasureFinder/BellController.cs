@@ -4,7 +4,7 @@ public sealed record BellView(ulong Character,ulong[] Roster,ulong Active,BellSt
  public static BellView Unavailable(ulong character)=>new(character,[],0,BellStage.Transition,0,RetainerDataReady:false);
 }
 public interface IBellBridge {
- BellView Observe(); void Select(BellView expected,ulong owner);void OpenInventory(BellView expected);void CloseInventory(BellView expected);void LeaveRetainer(BellView expected);void AdvanceTalk(BellView expected);
+ BellView Observe(); BellView ObserveWithdrawal()=>Observe(); void Select(BellView expected,ulong owner);void OpenInventory(BellView expected);void CloseInventory(BellView expected);void LeaveRetainer(BellView expected);void AdvanceTalk(BellView expected);
 }
 // All UI requests are one-shot. A timeout ends the run without navigation cleanup or retry.
 public sealed class BellController(IBellBridge nav,IGameBridge game,TransferController transfers,Configuration config,Action<Live> remember,Func<DateTimeOffset>? clock=null) {
@@ -26,7 +26,7 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  public void Stop(){if(!Running)return;stopping=true;transfers.Stop();if(!transfers.Running)Finish("Stopped; no further menu actions");}
  public void Tick(){if(!Running)return;try{
  if(stopping){if(transfers.Running)transfers.Tick();else Finish(haltReason==""?"Stopped; pending request reconciled":haltReason+"; pending request reconciled");return;}
- var v=nav.Observe();if(origin==null||v.Character!=origin.Character)throw new InvalidOperationException("Character/retainer list changed");
+ var v=Phase=="transfer"?nav.ObserveWithdrawal():nav.Observe();if(origin==null||v.Character!=origin.Character)throw new InvalidOperationException("Character/retainer list changed");
  if(game.IsCollision(out var reason))throw new InvalidOperationException(reason);
  if(Now>=deadline)throw new TimeoutException("Menu/action outcome unclear; no retry");
  if(!v.RetainerDataReady){
@@ -53,7 +53,7 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  if(!transfers.Start(picks,true,dry,origin.Character,owner))throw new InvalidOperationException(transfers.Status);
  if(dry){nav.CloseInventory(v);Enter("exit");}else Enter("transfer");
  }else if(openedInventory!=0||v.Stage!=BellStage.Transition&&v.Stage!=BellStage.Menu)throw new InvalidOperationException("Inventory closed unexpectedly");break;
- case "transfer":if(v.Stage!=BellStage.Inventory||v.Token!=openedInventory||v.Epoch!=inventoryEpoch)throw new InvalidOperationException("Inventory closed during withdrawal");transfers.Tick();if(!transfers.Running){if(transfers.Status!="Withdrawal complete")throw new InvalidOperationException(transfers.Status);nav.CloseInventory(v);Enter("exit");}else deadline=Now.AddSeconds(20);break;
+ case "transfer":if(v.Stage!=BellStage.Inventory||v.Token!=openedInventory||v.Epoch!=inventoryEpoch)throw new InvalidOperationException("Inventory closed during withdrawal");transfers.Tick();if(!transfers.Running){if(transfers.Status!="Withdrawal complete")throw new InvalidOperationException(transfers.Status);nav.CloseInventory(nav.Observe());Enter("exit");}else deadline=Now.AddSeconds(20);break;
  case "exit":if(v.Stage==BellStage.Menu){nav.LeaveRetainer(v);Enter("return");}else if(v.Stage!=BellStage.Inventory&&v.Stage!=BellStage.Transition)throw new InvalidOperationException("Unexpected return navigation");break;
  case "return":if(v.Stage==BellStage.Talk){HandleTalk(v,owner);break;}if(v.Stage==BellStage.List){Completed++;index++;if(index==owners.Length)Finish(plan==null?"All retainers scanned":dry?"Simulation passed":"Withdrawal list complete");else Enter("select");}else if(v.Stage!=BellStage.Menu&&v.Stage!=BellStage.Transition)throw new InvalidOperationException("Return to list interrupted");break;
  }

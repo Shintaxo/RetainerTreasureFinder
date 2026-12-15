@@ -8,8 +8,9 @@ for forbidden in ['DiscardItem(', 'MoveToRetainerMarket(', 'SetRetainerMarketPri
  assert forbidden not in code,forbidden
 bridge=(root/'RetainerTreasureFinder/GameBridge.cs').read_text()
 assert 'source.Container<10000||source.Container>10006' in bridge
-assert 'destination.Container<0||destination.Container>3||destination.ItemId!=0' in bridge
-assert 'MoveItemSlot' in bridge and 'SplitItem' in bridge
+assert 'MoveItemSlot' not in code and 'SplitItem(' not in code
+assert 'OpenForItemSlot' in bridge and 'partial?773u:98u' in bridge
+assert 'ContextCallbackInfos' in bridge and 'TargetInventorySlotId' in bridge
 plugin=(root/'RetainerTreasureFinder/Plugin.cs').read_text()
 assert 'bool lastSimulation=true,lastAuthorized;' in plugin
 assert 'RandomNumberGenerator.GetBytes(32)' in plugin

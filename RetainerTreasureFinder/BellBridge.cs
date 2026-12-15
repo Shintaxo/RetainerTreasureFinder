@@ -17,10 +17,12 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  public void Lifecycle(AddonEvent type,AddonArgs args){epochs[args.AddonName]=epochs.GetValueOrDefault(args.AddonName)+1;}
  long Epoch(AtkUnitBase* unit)=>unit==null?0:epochs.GetValueOrDefault(unit->NameString);
  AtkUnitBase* Ready(string name){var a=gui.GetAddonByName<AtkUnitBase>(name,1);return a!=null&&a->IsVisible&&a->IsReady?a:null;}
- public BellView Observe(){
+ public BellView Observe()=>Observe(false);
+ public BellView ObserveWithdrawal()=>Observe(true);
+ BellView Observe(bool withdrawal){
  if(!framework.IsInFrameworkUpdateThread)throw new InvalidOperationException("Bell access requires the framework thread");
  if(!player.IsLoaded||player.ContentId==0)throw new InvalidOperationException("Not logged in");
- if(Ready("SelectYesno")!=null||Ready("InputNumeric")!=null||Ready("ContextMenu")!=null||Ready("RetainerTaskSupply")!=null)throw new InvalidOperationException("Unexpected dialog; check manually");
+ if(Ready("SelectYesno")!=null||(!withdrawal&&(Ready("InputNumeric")!=null||Ready("ContextMenu")!=null))||Ready("RetainerTaskSupply")!=null)throw new InvalidOperationException("Unexpected dialog; check manually");
  var rm=RetainerManager.Instance();if(rm==null||!rm->IsReady)return BellView.Unavailable(player.ContentId);
  var roster=new List<ulong>();foreach(var r in rm->Retainers)if(r.RetainerId!=0)roster.Add(r.RetainerId);
  var active=rm->GetActiveRetainer();ulong id=active!=null&&active->RetainerId==rm->LastSelectedRetainerId?active->RetainerId:0;
