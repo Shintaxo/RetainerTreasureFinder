@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3 — stage-bound farewell completion
+- Fix the concrete post-quit stall: greeting and farewell use separate exact prompt contexts. The observed English farewell is permitted only after this run dispatches the verified Quit action.
+- New retainer selection resets greeting context; the controller independently enforces greeting in menu phase and farewell in return phase. Context is rechecked in native snapshot validation and exported as a fixed label, never raw dialogue.
+- Full greeting→inventory capture→quit→farewell→next retainer fixture, wrong-phase, unchanged-dialogue, STOP and probe regressions added. No generic Talk acceptance, repeated clicks, sales/listings/gil actions or relaxed owner/reserve/capacity guards.
+- User0.2.2 evidence supports initial greeting and first capture; corrected farewell path still requires client observation, not fixture-based certification.
+
+
 ## 0.2.2 — dialogue decoding and retained diagnostic evidence
 - Decode native text as SeString plain text and include ancestor visibility rather than only local text-node flags. This corrects the observation path; the live abort cause is not yet proven.
 - Wait without events for incomplete dialogue text within the existing deadline; wrong active owner still aborts, and only the unchanged full proof permits one event cycle.

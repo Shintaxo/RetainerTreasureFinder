@@ -1,4 +1,4 @@
-# Retainer Treasure Finder — experimental build 0.2.2
+# Retainer Treasure Finder — experimental build 0.2.3
 
 **The 0.1.2 pilot supplied successful dry-run and native NQ transfer/split receipts plus user acceptance. New 0.2.0 Bell navigation is NOT yet validated in-game.** Third-party plugins can violate the FFXIV Terms of Service; no safe or official support is promised.
 
@@ -49,3 +49,6 @@ The observed English inventory Talk prompt is advanced only for the selected ret
 
 ### Dialogue observation0.2.2
 Native text is now decoded as SeString plain text with effective ancestor visibility. Original failures and count-only guard probes survive rejected restarts, so a client export can identify the failing condition without revealing names/dialogue. Incomplete text may settle within the existing timeout without dispatch. This is not a claim that the remaining live ownership rejection is fixed.
+
+### Farewell context0.2.3
+Greeting and the observed English farewell have separate exact contexts. Farewell is permitted only after the run dispatched Quit, never while opening a retainer. Selection resets greeting. Owner/character/text uniqueness, readiness, lifecycle and single-event limits remain unchanged. No general dialogue clicking or unknown farewell fallback.

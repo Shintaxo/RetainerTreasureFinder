@@ -16,3 +16,6 @@ The observed English inventory Talk prompt is the only independently recognized 
 
 ## 0.2.2 unresolved client gate
 The user still observed a0.2.1 ownership rejection. The supplied export confirms0.2.1, nativeOFF and consistent manager selection, but lacks Talk guard evidence and contains a later rejected-start status.0.2.2 corrects SeString decoding/effective visibility and retains count-only guard evidence; it does not establish which live guard failed or certify the navigation fixed. A single simulation-only observation/export is required if the updated decoder still blocks. No repeated blind tests or guard bypass.
+
+## 0.2.3 farewell scope
+The observed exact English farewell is now supported only after the run-owned Quit transition and only in return phase. This supersedes older blanket farewell-exclusion notes for that one recognized prompt. Other unknown/localized/personality variants remain blocked until independently verified. Prior first-retainer capture is observed; corrected full multi-retainer return/navigation remains unverified in-game.

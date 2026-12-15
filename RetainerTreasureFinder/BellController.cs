@@ -1,6 +1,6 @@
 namespace RetainerTreasureFinder;
 public enum BellStage { Transition,List,Menu,Inventory,Talk }
-public sealed record BellView(ulong Character,ulong[] Roster,ulong Active,BellStage Stage,nint Token,long Epoch=0,bool DialogueOwned=false,bool DialogueReady=false);
+public sealed record BellView(ulong Character,ulong[] Roster,ulong Active,BellStage Stage,nint Token,long Epoch=0,bool DialogueOwned=false,bool DialogueReady=false,TalkContext Context=TalkContext.Greeting);
 public interface IBellBridge {
  BellView Observe(); void Select(BellView expected,ulong owner);void OpenInventory(BellView expected);void CloseInventory(BellView expected);void LeaveRetainer(BellView expected);void AdvanceTalk(BellView expected);
 }
@@ -54,6 +54,8 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  void HandleTalk(BellView v,ulong owner){
  if(v.Active!=owner)throw new InvalidOperationException("Gespräch gehört nicht zum gewählten Retainer");
  if(talkAdvanced){if(talkToken!=v.Token||talkEpoch!=v.Epoch)throw new InvalidOperationException("Gespräch ersetzt; kein erneuter Aufruf");return;}
+ var expectedContext=Phase=="return"?TalkContext.Farewell:TalkContext.Greeting;
+ if(v.Context!=expectedContext){Status="Gespräch prüfen — Text passt nicht zum Ablaufschritt";return;}
  if(!v.DialogueOwned){Status="Gespräch prüfen — warte auf eindeutige Textdaten";return;}
  if(!v.DialogueReady)return;talkAdvanced=true;talkToken=v.Token;talkEpoch=v.Epoch;nav.AdvanceTalk(v);
  }

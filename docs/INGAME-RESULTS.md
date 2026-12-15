@@ -14,3 +14,6 @@ A bounded check of the new navigation/performance path is justified by these spe
 
 ## 0.2.0 Bell scan failure and 0.2.1 correction
 User screenshots show the scan waiting at the initial Talk step; a manual advance then exposed the inventory action with a dynamic occupancy suffix and an expected-entry error. The0.2.0 scan is therefore NOT accepted as successful.0.2.1 adds a guarded one-shot known-prompt Talk event cycle and bounded inventory-label decoration matching. No private screenshot, names or raw contents included. New correction is internally tested, not yet observed in-game.
+
+## 0.2.2 initial navigation/capture observed; farewell gate blocks
+New user observation shows one fresh retainer and player snapshot, followed by a visible English farewell after Quit. Count-only probe confirms expected character, manager and active owner, one matching name, two visible texts, no input blocking/decoding error, but zero greeting-prompt matches. This identifies a context mismatch rather than failed owner/text decoding. The user stopped safely. No private names, inventories or screenshot contents are published.0.2.3 separates greeting and farewell contexts; the new live round-trip is still unobserved.

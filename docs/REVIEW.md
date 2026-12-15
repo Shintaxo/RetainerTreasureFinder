@@ -29,3 +29,8 @@ Independent text review found two gaps: a stale known prompt plus extra unknown 
 
 ## 0.2.2 observation/evidence review
 Independent text review found no action-guard relaxation, but identified mixed selection evidence and stale diagnostics after decode exceptions. Both addressed: clear latest and retained probes at a new actual selection, and record a count-only decode failure that prevents ownership proof. Parent also keeps the original controller runtime failure across rejected starts, and permits incomplete text to settle without any event only until the existing deadline. Native event dispatch itself is unchanged.
+
+## 0.2.3 stage-bound farewell proof
+A known farewell is not globally allowed. BellBridge changes the expected prompt only after its verified Quit callback returns, and resets greeting on actual Select. BellController separately requires Greeting in menu and Farewell in return; unchanged one-shot, owner, token/epoch, readiness and STOP guards remain. Probe context is a fixed enum/label, not source dialogue. Unknown farewell/localized text still blocks. End-to-end fake IO covers two complete greeting/capture/quit/farewell round trips and no item events.
+
+Independent text review found no blocking phase escalation. Parent additionally checks context between every UI sub-event and labels diagnostic context explicitly ExpectedContext/ExpectedPromptContext (not an inferred recognized classification). Tests cover wrong-phase text in both directions, persistent Talk one-cycle only, replacement epoch, timeout and STOP without further navigation. Reviewer did not execute fixtures or game callbacks.

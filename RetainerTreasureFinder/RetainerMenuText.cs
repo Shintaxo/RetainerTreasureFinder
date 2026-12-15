@@ -1,8 +1,11 @@
 namespace RetainerTreasureFinder;
+public enum TalkContext { Greeting,Farewell,Unknown }
 public static class RetainerMenuText {
- public static bool OwnedInventoryTalk(IEnumerable<string> visibleTexts,string expectedName){
+ public static string? ExpectedPrompt(TalkContext context)=>context switch{TalkContext.Greeting=>"What would you ask?",TalkContext.Farewell=>"Farewell, then.",_=>null};
+ public static bool OwnedInventoryTalk(IEnumerable<string> visibleTexts,string expectedName)=>OwnedTalk(visibleTexts,expectedName,TalkContext.Greeting);
+ public static bool OwnedTalk(IEnumerable<string> visibleTexts,string expectedName,TalkContext context){
  var texts=visibleTexts.Where(t=>!string.IsNullOrWhiteSpace(t)).ToArray();
- return !string.IsNullOrWhiteSpace(expectedName)&&texts.Length==2&&texts.Count(t=>t==expectedName)==1&&texts.Count(t=>t=="What would you ask?")==1;
+ var prompt=ExpectedPrompt(context);return prompt!=null&&!string.IsNullOrWhiteSpace(expectedName)&&texts.Length==2&&texts.Count(t=>t==expectedName)==1&&texts.Count(t=>t==prompt)==1;
  }
 
  // Only the observed occupancy decoration is variable; never arbitrary action-prefix matching.
