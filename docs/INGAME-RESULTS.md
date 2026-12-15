@@ -20,3 +20,6 @@ New user observation shows one fresh retainer and player snapshot, followed by a
 
 ## 0.2.3 client observation
 First retainer captured and Farewell ownership proved; subsequent run aborted with retainer manager data not ready. Other retainer stocks remained stale. No full multi-retainer success or FPS measurement. 0.2.4 adds return-only no-action readiness waiting; fixtures do not establish live recovery.
+
+## 0.2.4 client observation
+First retainer return and selection of the second now observed; second greeting differs by personality and the hardcoded prompt does not match. User explicitly requests sentence-independent progression for selected retainer Talk, including all following retainers. Complete scan/FPS remain unverified.

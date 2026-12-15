@@ -37,3 +37,6 @@ Independent text review found no blocking phase escalation. Parent additionally 
 
 ## 0.2.4 return-only reload review
 Independent text-only review found no inherent design blocker; explicit native readiness denial, immutable original roster and exact timeout boundary incorporated. Character/collision checks precede wait; fresh unavailable sentinel has no trusted roster/owner/token. Additional regression coverage: flapping/deadline, malformed observations, restored roster changes and unexpected dialog. Native race/subevent readiness gates also source-audited; fixtures are not live UI proof.
+
+## 0.2.5 authorized sentence-independent Talk review
+Independent design review accepts sentence-independent matching under explicit new user scope. Ordered text snapshots replace concatenated stabilization keys; production-linked999ms/body-change/order/pointer/epoch/input/owner tests added. Dispatch is consumed before native entry; actual subsequent UI transition is required for progress. Mid-event gates include readiness/owner/context/token/epoch and fail closed. Native behavior remains source-audited, not game-certified.

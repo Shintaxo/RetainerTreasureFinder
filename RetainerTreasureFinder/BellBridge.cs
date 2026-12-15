@@ -13,7 +13,7 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  TalkProbe? latestTalk,lastRejectedTalk;TalkContext expectedTalk=TalkContext.Greeting;
  public object Diagnostics()=>new{latestTalk,lastRejectedTalk};
  static bool EffectivelyVisible(AtkResNode* node){int depth=0;while(node!=null&&depth++<64){if(!node->IsVisible())return false;node=node->ParentNode;}return node==null;}
- ulong selectedCharacter,selectedOwner;string selectedName="";nint lastTalk;long lastTalkEpoch;DateTimeOffset talkStableSince;nint inventoryToken;readonly Dictionary<string,long> epochs=new();
+ ulong selectedCharacter,selectedOwner;string selectedName="";readonly TalkReadiness talkReadiness=new();nint inventoryToken;readonly Dictionary<string,long> epochs=new();
  public void Lifecycle(AddonEvent type,AddonArgs args){epochs[args.AddonName]=epochs.GetValueOrDefault(args.AddonName)+1;}
  long Epoch(AtkUnitBase* unit)=>unit==null?0:epochs.GetValueOrDefault(unit->NameString);
  AtkUnitBase* Ready(string name){var a=gui.GetAddonByName<AtkUnitBase>(name,1);return a!=null&&a->IsVisible&&a->IsReady?a:null;}
@@ -32,11 +32,10 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  bool inputs=!talk->ShouldIgnoreInputs();
  latestTalk=TalkProbe.Create(texts,selectedName,selectedCharacter==player.ContentId&&selectedOwner!=0,rm->LastSelectedRetainerId==selectedOwner,id==selectedOwner,uld.NodeListCount,!inputs,exceeded,DateTimeOffset.UtcNow,decodeFailures,expectedTalk);
  bool owned=latestTalk.OwnershipProved;if(!owned)lastRejectedTalk??=latestTalk;
- var epoch=Epoch(talk);if(lastTalk!=(nint)talk||lastTalkEpoch!=epoch||!owned){lastTalk=(nint)talk;lastTalkEpoch=epoch;talkStableSince=DateTimeOffset.UtcNow;}
- if(!inputs)talkStableSince=DateTimeOffset.UtcNow;bool ready=owned&&inputs&&DateTimeOffset.UtcNow-talkStableSince>=TimeSpan.FromSeconds(1);
+ var epoch=Epoch(talk);bool ready=talkReadiness.Observe((nint)talk,epoch,texts,owned,inputs,DateTimeOffset.UtcNow);
  return new(player.ContentId,roster.ToArray(),id,BellStage.Talk,(nint)talk,epoch,owned,ready,expectedTalk);
  }
- lastTalk=0;
+ talkReadiness.Reset();
  var menu=Ready("SelectString");if(menu!=null){RequireMenu(menu);return new(player.ContentId,roster.ToArray(),id,BellStage.Menu,(nint)menu,Epoch(menu));}
  var list=Ready("RetainerList");return new(player.ContentId,roster.ToArray(),id,list!=null?BellStage.List:BellStage.Transition,(nint)list,Epoch(list));
  }
@@ -50,7 +49,7 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  var addon=(AtkUnitBase*)expected.Token;if(addon->AtkValues==null||addon->AtkValuesCount<13)throw new InvalidOperationException("Retainerliste unvollständig");
  int found=-1;for(int i=0;i<10;i++){int offset=3+i*10;if(offset+8>=addon->AtkValuesCount)break;var value=addon->AtkValues[offset];if(((int)value.Type&0xF)!=(int)AtkValueType.String||value.String.Value==null)continue;var text=SeString.Parse(value.String.Value).TextValue;if(text!=name)continue;if(found>=0)throw new InvalidOperationException("Doppelter Listeneintrag");if(addon->AtkValues[offset+8].Type!=AtkValueType.Bool||!addon->AtkValues[offset+8].Bool)throw new InvalidOperationException("Retainer nicht verfügbar");found=i;}
  if(found<0)throw new InvalidOperationException("Retainer nicht in angezeigter Liste");
- Check(expected);selectedCharacter=expected.Character;selectedOwner=owner;selectedName=name;inventoryToken=0;expectedTalk=TalkContext.Greeting;lastTalk=0;latestTalk=null;lastRejectedTalk=null;
+ Check(expected);selectedCharacter=expected.Character;selectedOwner=owner;selectedName=name;inventoryToken=0;expectedTalk=TalkContext.Greeting;talkReadiness.Reset();latestTalk=null;lastRejectedTalk=null;
  var args=stackalloc AtkValue[4];args[0]=new(){Type=AtkValueType.Int,Int=2};args[1]=new(){Type=AtkValueType.UInt,UInt=(uint)found};args[2]=default;args[3]=default;addon->FireCallback(4,args,true);
  }
  int Entry(AtkUnitBase* unit,uint row){
@@ -65,12 +64,12 @@ public sealed unsafe class BellBridge(IPlayerState player,IGameGui gui,IDataMana
  var stage=AtkStage.Instance();if(stage==null)throw new InvalidOperationException("UI-Ereignisziel nicht verfügbar");
  AtkEvent evt=default;evt.Listener=(AtkEventListener*)expected.Token;evt.Target=&stage->AtkEventTarget;evt.State.StateFlags=(AtkEventStateFlags)0x84;AtkEventData payload=default;
  foreach(var type in new[]{AtkEventType.MouseDown,AtkEventType.MouseClick,AtkEventType.MouseUp}){
- var view=Observe();if(!view.RetainerDataReady||view.Stage!=BellStage.Talk||view.Token!=expected.Token||view.Epoch!=expected.Epoch||view.Context!=expected.Context||!view.DialogueOwned||view.Active!=expected.Active)return;
+ var view=Observe();if(!view.RetainerDataReady||view.Stage!=BellStage.Talk||view.Token!=expected.Token||view.Epoch!=expected.Epoch||view.Context!=expected.Context||!view.DialogueOwned||!view.DialogueReady||view.Active!=expected.Active)return;
  var unit=Ready("Talk");if(unit==null||(nint)unit!=expected.Token)return;
  unit->ReceiveEvent(type,0,&evt,&payload);
  }
  }
  public void OpenInventory(BellView expected){Choose(expected,2378);}
  public void CloseInventory(BellView expected){Own(expected);if(expected.Stage!=BellStage.Inventory)throw new InvalidOperationException("Inventar erforderlich");if(inventoryToken!=0&&inventoryToken!=expected.Token)throw new InvalidOperationException("Inventar ersetzt");inventoryToken=expected.Token;var agent=AgentRetainer.Instance();if(agent==null||!agent->IsAgentActive())throw new InvalidOperationException("Retaineragent nicht aktiv");Own(expected);agent->Hide();}
- public void LeaveRetainer(BellView expected){Choose(expected,2383);inventoryToken=0;expectedTalk=TalkContext.Farewell;lastTalk=0;}
+ public void LeaveRetainer(BellView expected){Choose(expected,2383);inventoryToken=0;expectedTalk=TalkContext.Farewell;talkReadiness.Reset();}
 }

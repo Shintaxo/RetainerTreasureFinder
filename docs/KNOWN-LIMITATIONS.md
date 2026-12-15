@@ -22,3 +22,6 @@ The observed exact English farewell is now supported only after the run-owned Qu
 
 ## 0.2.4 return transition
 Manager readiness may disappear during departure. Only the return phase waits, with no callbacks or cached identity, within the original timeout. Ready data must match original roster. A complete live multi-retainer scan remains unverified.
+
+## 0.2.5 scope of sentence-independent Talk
+Sentence meaning is intentionally not an authorization guard (explicit user request). Exact run-selected speaker and character/manager/active owner plus expected phase, complete two-text shape, ready/stable UI and lifecycle are still required. This does not auto-confirm YesNo, purchases, unexpected windows or arbitrary NPC conversations. A complete multi-retainer live scan remains unverified.

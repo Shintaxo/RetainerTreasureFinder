@@ -41,3 +41,6 @@ Public source/release metadata and sanitized build paths for the0.1.0 pilot. Can
 
 ## 0.2.4
 Return-only bounded wait while fresh retainer manager data is unavailable after departure. No cached identity/UI authorizes actions; original deadline, character/collision guards, full fresh roster comparison and STOP remain enforced. All other phases remain fail-closed. Live complete multi-retainer return remains unverified.
+
+## 0.2.5
+Remove phrase-specific greeting/farewell recognition under explicit user direction. Selected-speaker/body shape, character/manager/active-owner, expected phase, stable ready UI, lifecycle and one-shot checks retained. Body changes reset stabilization. Every synthetic Talk now uses the production probe; all ten owners have distinct arbitrary greetings/farewells. No generic confirmation or sales/listings/gil changes.

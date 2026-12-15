@@ -1,11 +1,12 @@
 namespace RetainerTreasureFinder;
 public enum TalkContext { Greeting,Farewell,Unknown }
 public static class RetainerMenuText {
- public static string? ExpectedPrompt(TalkContext context)=>context switch{TalkContext.Greeting=>"What would you ask?",TalkContext.Farewell=>"Farewell, then.",_=>null};
+ // The user explicitly authorizes sentence-independent Talk advancement in the
+ // selected retainer's expected greeting/return phase. This is not a generic UI proof.
  public static bool OwnedInventoryTalk(IEnumerable<string> visibleTexts,string expectedName)=>OwnedTalk(visibleTexts,expectedName,TalkContext.Greeting);
  public static bool OwnedTalk(IEnumerable<string> visibleTexts,string expectedName,TalkContext context){
  var texts=visibleTexts.Where(t=>!string.IsNullOrWhiteSpace(t)).ToArray();
- var prompt=ExpectedPrompt(context);return prompt!=null&&!string.IsNullOrWhiteSpace(expectedName)&&texts.Length==2&&texts.Count(t=>t==expectedName)==1&&texts.Count(t=>t==prompt)==1;
+ return (context is TalkContext.Greeting or TalkContext.Farewell)&&!string.IsNullOrWhiteSpace(expectedName)&&texts.Length==2&&texts.Count(t=>t==expectedName)==1;
  }
 
  // Only the observed occupancy decoration is variable; never arbitrary action-prefix matching.

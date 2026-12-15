@@ -52,3 +52,6 @@ Native text is now decoded as SeString plain text with effective ancestor visibi
 
 ### Farewell context0.2.3
 Greeting and the observed English farewell have separate exact contexts. Farewell is permitted only after the run dispatched Quit, never while opening a retainer. Selection resets greeting. Owner/character/text uniqueness, readiness, lifecycle and single-event limits remain unchanged. No general dialogue clicking or unknown farewell fallback.
+
+## 0.2.5 — sentence-independent retainer Talk
+Explicitly user-authorized: personality/localized greeting and farewell sentences are not an allowlist. Advance only for the run-selected retainer, matching speaker/character/manager/active owner and expected phase, with exactly one nonempty body and stable ready UI. Unknown phase, wrong speaker/owner, extra text or other dialogs remain blocked. Ten-retainer fixtures are not live-game validation.

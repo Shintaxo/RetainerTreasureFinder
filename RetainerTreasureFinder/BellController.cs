@@ -62,8 +62,8 @@ public sealed class BellController(IBellBridge nav,IGameBridge game,TransferCont
  if(v.Active!=owner)throw new InvalidOperationException("Gespräch gehört nicht zum gewählten Retainer");
  if(talkAdvanced){if(talkToken!=v.Token||talkEpoch!=v.Epoch)throw new InvalidOperationException("Gespräch ersetzt; kein erneuter Aufruf");return;}
  var expectedContext=Phase=="return"?TalkContext.Farewell:TalkContext.Greeting;
- if(v.Context!=expectedContext){Status="Gespräch prüfen — Text passt nicht zum Ablaufschritt";return;}
- if(!v.DialogueOwned){Status="Gespräch prüfen — warte auf eindeutige Textdaten";return;}
+ if(v.Context!=expectedContext){Status="Gespräch prüfen — Kontext passt nicht zum Ablaufschritt";return;}
+ if(!v.DialogueOwned){Status="Gespräch prüfen — warte auf eindeutigen Sprecher und vollständige Dialogdaten";return;}
  if(!v.DialogueReady)return;talkAdvanced=true;talkToken=v.Token;talkEpoch=v.Epoch;nav.AdvanceTalk(v);
  }
  void Finish(string status){if(status.StartsWith("Abbruch:",StringComparison.Ordinal))LastFailureStatus=status;Running=false;Phase="idle";Status=status;}
