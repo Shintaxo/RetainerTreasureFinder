@@ -95,6 +95,33 @@ var cancel=new MockHttp();using(var api=new UniversalisClient(cancel)){using var
 var batchHandler=new MockHttp();using(var api=new UniversalisClient(batchHandler)){await api.Fetch(21,Enumerable.Range(1,101).Select(x=>(uint)x),CancellationToken.None);Check(batchHandler.Count==4&&batchHandler.Urls.All(u=>u.AbsolutePath.Split('/').Last().Split(',').Length<=100),"101 IDs batched at100, bounded serialized current/history requests");}
 var longRetry=new MockHttp{Fail=true,RetrySeconds=300};using(var api=new UniversalisClient(longRetry)){for(int i=0;i<2;i++)try{await api.Fetch(21,[10],CancellationToken.None);}catch(HttpRequestException){}Check(longRetry.Count==1,"Long Retry-After stops bounded run and prevents premature later retry");}
 var failing=new MockHttp{Fail=true};using(var api=new UniversalisClient(failing)){try{await api.Fetch(21,[10],CancellationToken.None);Check(false,"API outage");}catch(HttpRequestException){Check(failing.Count==4,"API 429 respects bounded backoff and fails after 4 attempts");}}
+// Production catalogue: no market gate, shared reserve selection, complete visible stock.
+var catalogueCfg=new Configuration{MaximumQuantity=9999,MinimumUnit=999999,MinimumTotal=999999};
+var catalogueNow=DateTimeOffset.UtcNow;
+var cb=bags with{Updated=catalogueNow};var cr=ret with{Updated=catalogueNow};var cr2=ret2 with{Updated=catalogueNow};
+catalogueCfg.Snapshots=[cb,cr,cr2];catalogueCfg.Reserves[10]=80;
+var catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);
+Check(catalogue.Count==3&&catalogue.All(r=>r.Estimate.Unit==0),"All owner/HQ rows visible without any market data or price threshold");
+var budgets=InventoryCatalogue.Budgets(catalogueCfg.Snapshots,1,catalogueCfg,catalogueNow);
+var selections=new Dictionary<(ulong,Key),int>();InventoryCatalogue.SelectAll(catalogue,budgets,selections);
+Check(selections.Values.Sum()==20,"Select all shares reserve budget across owners and NQ/HQ");
+var cataloguePlan=WithdrawalPlan.Create(catalogue,selections,catalogueCfg,1,catalogueNow);
+Check(cataloguePlan.Owners.Sum(o=>o.Picks.Sum(p=>p.Quantity))==20,"Unknown-price inventory produces an exact confirmed plan");
+selections.Clear();var lastRow=catalogue.Last();selections[(lastRow.Stock.Owner,lastRow.Key)]=InventoryCatalogue.Limit(lastRow,budgets,selections);
+Check(selections.Values.Sum()==20,"Last retainer can receive full remaining budget without predetermined owner starvation");
+selections[(catalogue.First().Stock.Owner,catalogue.First().Key)]=20;
+try{WithdrawalPlan.Create(catalogue,selections,catalogueCfg,1,catalogueNow);Check(false,"Overallocated catalogue reserve");}catch(InvalidOperationException){Check(true,"Overallocated cross-owner selection rejected at plan creation");}
+catalogueCfg.Blacklist.Add(10);catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);
+Check(catalogue.Count==3&&catalogue.All(r=>r.Available==0),"Protected items remain visible but disabled");catalogueCfg.Blacklist.Clear();
+catalogueCfg.Snapshots=[cb,cr with{Updated=catalogueNow.AddHours(-2)},cr2];catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);
+Check(catalogue.Count==3&&catalogue.All(r=>r.Available==0),"Stale captured rows stay visible with no withdrawal authority");
+var bound=cr with{Slots=[Slot(10000,0,15,false,12,false)]};catalogueCfg.Snapshots=[cb,bound];catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);
+Check(catalogue.Count==1&&catalogue[0].Total==12&&catalogue[0].Available==0,"Ineligible item visible without becoming transferable");
+var large=cr with{Slots=[Slot(10000,0,17,false,9999)]};catalogueCfg.Snapshots=[cb,large];catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);budgets=InventoryCatalogue.Budgets(catalogueCfg.Snapshots,1,catalogueCfg,catalogueNow);selections.Clear();InventoryCatalogue.SelectAll(catalogue,budgets,selections);
+Check(WithdrawalPlan.Create(catalogue,selections,catalogueCfg,1,catalogueNow).Owners[0].Picks[0].Quantity==9999,"All shortcut supports a complete maximum-sized stack");
+Check(InventoryCatalogue.Rows(catalogueCfg.Snapshots,99,21,new(),catalogueCfg,catalogueNow).Count==0,"Catalogue never exposes another character stock");
+catalogueCfg.MaximumQuantity=7;catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);Check(catalogue[0].Total==9999&&catalogue[0].Available==7,"Custom per-stack cap remains enforced without hiding full stock");
+catalogueCfg.MaximumQuantity=9999;var manyStocks=Enumerable.Range(2,10).Select(i=>cr with{Owner=(ulong)i,Slots=Enumerable.Range(0,175).Select(j=>Slot(10000+j/25,j%25,(uint)(100+j),false,99)).ToList()}).Prepend(cb).ToList();catalogueCfg.Snapshots=manyStocks;var timer=System.Diagnostics.Stopwatch.StartNew();for(int i=0;i<20;i++)catalogue=InventoryCatalogue.Rows(manyStocks,1,21,new(),catalogueCfg,catalogueNow);timer.Stop();Check(catalogue.Count==1750,"Complete catalogue keeps all ten retainers and 175 occupied slots each");Console.WriteLine($"BENCH: complete catalogue 1750 rows: {timer.Elapsed.TotalMilliseconds/20:F2} ms/rebuild; not a game FPS measurement");
 BellTests.Run(Check);
 Console.WriteLine($"RESULT: {passed} checks passed; these are fixture tests, NOT in-game evidence.");
 sealed class Fake(Live initial):IGameBridge {

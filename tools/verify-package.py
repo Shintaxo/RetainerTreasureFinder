@@ -11,7 +11,7 @@ assert 'source.Container<10000||source.Container>10006' in bridge
 assert 'destination.Container<0||destination.Container>3||destination.ItemId!=0' in bridge
 assert 'MoveItemSlot' in bridge and 'SplitItem' in bridge
 plugin=(root/'RetainerTreasureFinder/Plugin.cs').read_text()
-assert 'bool open=true,confirmOpen,dry=true,experimental,automationPaused' in plugin
+assert 'bool lastSimulation=true,lastAuthorized;' in plugin
 assert 'RandomNumberGenerator.GetBytes(32)' in plugin
 nav=(root/'RetainerTreasureFinder/BellBridge.cs').read_text()
 flow=(root/'RetainerTreasureFinder/BellController.cs').read_text()
@@ -26,6 +26,9 @@ assert 'Picks=o.Picks.ToArray()' in flow and 'reconcile' in flow
 assert 'owners.Sum' not in flow # capacity is over actual approved picks, not owner count
 assert 'rowsDue=now.AddSeconds(5)' in ui and 'cachedRevision==revision' in ui
 assert 'if(!ImGui.TableNextColumn())' in ui
+assert 'ImGui.Checkbox("Simulation"' not in ui and 'Entnahme freigeben' not in ui
+assert 'Pausiert – jetzt entnehmen' in ui and 'bell.StartPlan(approved,simulation,true)' in ui
+assert 'StartApprovedPlan(false)' in ui and 'lastAuthorized=!simulation' in ui
 
 out=root/'RetainerTreasureFinder/bin/Release'
 manifest=json.loads((out/'RetainerTreasureFinder.json').read_text())

@@ -9,7 +9,7 @@ public sealed class Configuration : IPluginConfiguration {
  public string LastRunState {get;set;}="Keine vorherige Ausführung";
  public int MinimumUnit {get;set;}=100;
  public int MinimumTotal {get;set;}=1000;
- public int MaximumQuantity {get;set;}=99;
+ public int MaximumQuantity {get;set;}=9999;
  public int StockMaxAgeMinutes {get;set;}=30;
  public int MarketMaxAgeHours {get;set;}=24;
  public double TaxRate {get;set;}=0.05;
