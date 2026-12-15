@@ -3,8 +3,8 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
-    "AssemblyVersion": "0.2.5.0",
-    "Description": "Retainer inventory analysis, item icons, net-proceeds filters and confirmed withdrawals. Experimental Bell scan and cross-retainer navigation require client validation. No selling or listings. Third-party plugins may violate FFXIV Terms of Service.",
+    "AssemblyVersion": "0.3.0.0",
+    "Description": "Complete captured retainer stock, checkboxes, quantities and All shortcuts, optional protected amounts and explicitly confirmed withdrawals. Redesigned UI and quantities require client validation. No selling or listings. Third-party plugins may violate FFXIV Terms of Service.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Shintaxo/RetainerTreasureFinder",
     "Tags": [
@@ -17,14 +17,14 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Review retainer stock, reserves and estimated sale proceeds.",
+    "Punchline": "Select retainer items and quantities in one clear inventory list.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.5/RetainerTreasureFinder-0.2.5.zip",
-    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.5/RetainerTreasureFinder-0.2.5.zip",
-    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.2.5/RetainerTreasureFinder-0.2.5.zip",
-    "LastUpdate": 1797305181,
+    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.3.0/RetainerTreasureFinder-0.3.0.zip",
+    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.3.0/RetainerTreasureFinder-0.3.0.zip",
+    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.3.0/RetainerTreasureFinder-0.3.0.zip",
+    "LastUpdate": 1797306552,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "Changelog": "0.2.5: User-authorized sentence-independent selected-retainer Talk. Exact speaker/character/manager/active owner, expected phase, stable ready UI and one-shot lifecycle guards remain. Ten-retainer distinct-body sequence and 190 fixture checks pass; clean API15 build. Complete live scan/FPS unverified. Simulation ON/native OFF. No generic confirmations, sales or retries."
+    "Changelog": "0.3.0: Complete captured stock, checkbox selection, quantities and All shortcuts. Optional Behalten protection; no ordinary Simulation/native switches. Explicit exact-plan real-transfer confirmation, fresh checks and STOP remain. 202 fixture checks and clean API15 build; new UI/live large quantities/FPS unverified. No sales or listings."
   }
 ]
