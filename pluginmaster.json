@@ -3,7 +3,7 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
-    "AssemblyVersion": "0.4.2.0",
+    "AssemblyVersion": "0.4.3.0",
     "Description": "Scan retainers, check item values and withdraw selected quantities. No selling or listings. Experimental; third-party plugins may violate FFXIV terms.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Shintaxo/RetainerTreasureFinder",
@@ -19,12 +19,12 @@
     "LoadPriority": 0,
     "Punchline": "Browse retainer stock. Choose what to withdraw.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.2/RetainerTreasureFinder-0.4.2.zip",
-    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.2/RetainerTreasureFinder-0.4.2.zip",
-    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.2/RetainerTreasureFinder-0.4.2.zip",
-    "LastUpdate": 1797349535,
+    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.3/RetainerTreasureFinder-0.4.3.zip",
+    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.3/RetainerTreasureFinder-0.4.3.zip",
+    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.3/RetainerTreasureFinder-0.4.3.zip",
+    "LastUpdate": 1797349992,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "Changelog": "0.4.2: Uses the retainer menu to withdraw items. Experimental; item persistence not yet verified in game."
+    "Changelog": "0.4.3: Adds menu lifecycle diagnostics. Withdrawal behavior is unchanged."
   }
 ]
