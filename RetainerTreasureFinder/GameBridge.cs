@@ -56,7 +56,14 @@ public sealed unsafe class GameBridge(IDalamudPluginInterface pi,IPlayerState pl
  uint ownerAddon;
  ulong withdrawalCharacter,withdrawalOwner;
  long contextEpoch,numericEpoch,inventoryEpoch,openMenuEpoch,openNumericEpoch,openInventoryEpoch;
+ long contextSetups,contextFinalizations,numericSetups,numericFinalizations;
+ long startContextSetups,startContextFinalizations,startNumericSetups,startNumericFinalizations;
+ object? lastMenuLifecycleFailure;
+ public object? WithdrawalMenuDiagnostics => lastMenuLifecycleFailure;
  public void Lifecycle(Dalamud.Game.Addon.Lifecycle.AddonEvent type,Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonArgs args){
+ bool setup=type==Dalamud.Game.Addon.Lifecycle.AddonEvent.PostSetup;
+ if(args.AddonName=="ContextMenu"){if(setup)contextSetups++;else contextFinalizations++;}
+ if(args.AddonName=="InputNumeric"){if(setup)numericSetups++;else numericFinalizations++;}
  switch(args.AddonName){case "ContextMenu":contextEpoch++;break;case "InputNumeric":numericEpoch++;break;default:inventoryEpoch++;break;}
  }
  public void OpenWithdrawal(StockSlot source,int quantity){
@@ -66,6 +73,9 @@ public sealed unsafe class GameBridge(IDalamudPluginInterface pi,IPlayerState pl
  var inv=Inventory();var agent=AgentRetainer.Instance();var context=AgentInventoryContext.Instance();
  if(inv==null||agent==null||context==null||agent->GetAddonId()==0||inv->ShouldIgnoreInputs())throw new InvalidOperationException("Retainer menu unavailable");
  ownerAddon=agent->GetAddonId();inventoryToken=(nint)inv;openInventoryEpoch=inventoryEpoch;
+ lastMenuLifecycleFailure=null;
+ startContextSetups=contextSetups;startContextFinalizations=contextFinalizations;
+ startNumericSetups=numericSetups;startNumericFinalizations=numericFinalizations;
  openMenuEpoch=contextEpoch;openNumericEpoch=numericEpoch;
  withdrawalCharacter=live.Player.Character;withdrawalOwner=live.Retainer.Owner;withdrawalSource=source;amount=quantity;withdrawalPhase=1;
  context->OpenForItemSlot((InventoryType)source.Container,source.Slot,0,ownerAddon);
@@ -81,7 +91,11 @@ public sealed unsafe class GameBridge(IDalamudPluginInterface pi,IPlayerState pl
  if(withdrawalPhase==1){
  if(numeric!=null)throw new InvalidOperationException("Unexpected quantity dialog");
  if(menu==null||!menu->IsReady||menu->ShouldIgnoreInputs())return false;
- if(contextEpoch!=openMenuEpoch+1||numericEpoch!=openNumericEpoch)throw new InvalidOperationException("Withdrawal menu replaced");
+ if(contextEpoch!=openMenuEpoch+1||numericEpoch!=openNumericEpoch){
+ lastMenuLifecycleFailure=new{contextSetups=contextSetups-startContextSetups,contextFinalizations=contextFinalizations-startContextFinalizations,
+ numericSetups=numericSetups-startNumericSetups,numericFinalizations=numericFinalizations-startNumericFinalizations};
+ throw new InvalidOperationException("Withdrawal menu replaced");
+ }
  bool partial=amount<source.Quantity;
  uint row=partial?773u:98u;
  string label=data.GetExcelSheet<Addon>().GetRow(row).Text.ExtractText();
