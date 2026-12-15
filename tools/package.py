@@ -8,8 +8,8 @@ manifest=json.loads((out/'RetainerTreasureFinder.json').read_text());version=man
 plugin=dist/f'RetainerTreasureFinder-{version}.zip';source=dist/f'RetainerTreasureFinder-{version}-source.zip'
 with zipfile.ZipFile(plugin,'w',zipfile.ZIP_DEFLATED) as z:
  for name in ['RetainerTreasureFinder.dll','RetainerTreasureFinder.json','RetainerTreasureFinder.deps.json']:z.write(out/name,name)
- for p in [root/'README.md',root/'LICENSE']+list((root/'docs').glob('*.md')):
-  if p.name not in ['HANDOFF.md','CAPTURE-RECEIPT.md']:z.write(p,p.name)
+ for p in [root/'README.md',root/'LICENSE',root/'docs/KNOWN-LIMITATIONS.md',root/'docs/CHANGELOG.md']:
+  z.write(p,str(p.relative_to(root)))
 subprocess.run(['git','archive','--format=zip','--output='+str(source),'HEAD'],cwd=root,check=True)
 for path in [plugin,source]:
  with zipfile.ZipFile(path) as z:

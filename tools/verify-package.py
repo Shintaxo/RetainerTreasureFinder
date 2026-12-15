@@ -27,7 +27,7 @@ assert 'owners.Sum' not in flow # capacity is over actual approved picks, not ow
 assert 'rowsDue=now.AddSeconds(5)' in ui and 'cachedRevision==revision' in ui
 assert 'if(!ImGui.TableNextColumn())' in ui
 assert 'ImGui.Checkbox("Simulation"' not in ui and 'Entnahme freigeben' not in ui
-assert 'Pausiert – jetzt entnehmen' in ui and 'bell.StartPlan(approved,simulation,true)' in ui
+assert 'Paused — withdraw' in ui and 'bell.StartPlan(approved,simulation,true)' in ui
 assert 'StartApprovedPlan(false)' in ui and 'lastAuthorized=!simulation' in ui
 
 out=root/'RetainerTreasureFinder/bin/Release'

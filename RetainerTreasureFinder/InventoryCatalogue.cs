@@ -5,7 +5,7 @@ public static class InventoryCatalogue {
  var stocks=Analysis.Unique(input,character);var ready=InventoryCoverage.Assess(stocks,character,c,now).Ready;
  var budgets=Budgets(stocks,character,c,now);var rows=new List<Candidate>();var estimates=new Dictionary<Key,Estimate>();
  foreach(var stock in stocks.Where(s=>s.Owner!=character))foreach(var g in stock.Slots.Where(s=>s.ItemId!=0&&s.Quantity>0).GroupBy(s=>new Key(s.ItemId,s.Hq))){
- if(!estimates.TryGetValue(g.Key,out var estimate)){estimate=market.TryGetValue(g.Key.ItemId,out var m)&&m.World==world?Analysis.Evaluate(g.Key,m,c,now):new(g.Key,0,0,0,0,"Unbekannt","Keine verlässlichen Marktdaten",null);estimates[g.Key]=estimate;}
+ if(!estimates.TryGetValue(g.Key,out var estimate)){estimate=market.TryGetValue(g.Key.ItemId,out var m)&&m.World==world?Analysis.Evaluate(g.Key,m,c,now):new(g.Key,0,0,0,0,"Unknown","No reliable prices",null);estimates[g.Key]=estimate;}
  int total=(int)Math.Min(int.MaxValue,g.Sum(s=>(long)s.Quantity));
  int eligible=(int)Math.Min(int.MaxValue,g.Where(s=>s.Eligible).Sum(s=>(long)Math.Min(s.Quantity,c.MaximumQuantity)));
  int available=ready?Math.Min(eligible,budgets.GetValueOrDefault(g.Key.ItemId)):0;
@@ -24,5 +24,5 @@ public static class InventoryCatalogue {
  public static void SelectAll(IEnumerable<Candidate> visible,Dictionary<uint,int> budgets,Dictionary<(ulong,Key),int> selected){
  foreach(var r in visible)selected[(r.Stock.Owner,r.Key)]=Limit(r,budgets,selected);
  }
- public static string BlockReason(Candidate r,Configuration c)=>c.Blacklist.Contains(r.Key.ItemId)?"Gesperrt":!r.Stock.Slots.Any(s=>s.ItemId==r.Key.ItemId&&s.Hq==r.Key.Hq&&s.Eligible)?"Nicht entnehmbar":c.Reserves.GetValueOrDefault(r.Key.ItemId)>0?"Durch Behalten geschützt; Bestände aktuell halten":"Bestände neu einlesen";
+ public static string BlockReason(Candidate r,Configuration c)=>c.Blacklist.Contains(r.Key.ItemId)?"Protected":!r.Stock.Slots.Any(s=>s.ItemId==r.Key.ItemId&&s.Hq==r.Key.Hq&&s.Eligible)?"Cannot withdraw":c.Reserves.GetValueOrDefault(r.Key.ItemId)>0?"Protected amount; keep stock up to date":"Rescan stock";
 }

@@ -6,7 +6,7 @@ public sealed class Configuration : IPluginConfiguration {
  public HashSet<uint> Blacklist {get;set;}=new();
  public List<StockSnapshot> Snapshots {get;set;}=new();
  public List<Receipt> LastReceipts {get;set;}=new();
- public string LastRunState {get;set;}="Keine vorherige Ausführung";
+ public string LastRunState {get;set;}="No previous run";
  public int MinimumUnit {get;set;}=100;
  public int MinimumTotal {get;set;}=1000;
  public int MaximumQuantity {get;set;}=9999;

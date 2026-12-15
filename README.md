@@ -1,63 +1,29 @@
-# Retainer Treasure Finder — experimental build 0.3.0
+# Retainer Treasure Finder
 
-**The 0.1.2 pilot supplied successful dry-run and native NQ transfer/split receipts plus user acceptance. Nico reports that the 0.2.5 plugin works; this is not exhaustive certification. The 0.3.0 redesigned UI and complete-stock selection remain unverified in-game.** Third-party plugins can violate the FFXIV Terms of Service; no safe or official support is promised.
+Browse retainer stock, check estimated values and choose what to withdraw.
+No selling or market listings.
 
-## Install and update through Dalamud
-Add https://raw.githubusercontent.com/Shintaxo/FFXIV-Plugins/main/pluginmaster.json in /xlsettings → Experimental → Custom Plugin Repositories. Disable any development-DLL copy first, preserve your personal configuration, then install via /xlplugins. The same feed delivers future versioned releases. No in-game install has been performed by the assistant.
+## Install
+Add this custom repository in /xlsettings → Experimental:
+
+https://raw.githubusercontent.com/Shintaxo/FFXIV-Plugins/main/pluginmaster.json
+
+Install or update through /xlplugins. Open with /rtf.
+Already using this feed? Keep it—no second entry needed. Disable any development copy before installing.
 
 ## Use
-Open /rtf and an ordinary Summoning Bell list. Choose **Bestände einlesen**, pause other inventory automations and confirm the scan. The plugin never approaches or opens a Bell. Do not manually click during a run.
+1. Open a Summoning Bell and pause other inventory automation.
+2. **Scan retainers**, then **Update prices** if needed.
+3. Select items. Enter a quantity or choose **All**.
+4. **Review withdrawal**, check the list, then confirm.
 
-**Schätze & Erlös** displays all captured nonempty retainer item rows, separated by owner and NQ/HQ, even without a reliable price. Unknown value is **—**, not zero Gil. Stale, protected or ineligible rows stay visible but cannot grant withdrawal authority. English item names match the game client.
+**Keep** in an item’s **…** menu protects a minimum quantity across your bags and retainers, NQ and HQ together. Unknown prices appear as **—**; they do not hide items.
 
-Check an item to select its available quantity, edit the amount or press **Alle**. **Alle angezeigten auswählen** applies only to the current search/quality/retainer view; hidden selections remain in the footer and complete confirmation. Selected quantities share one reserve budget across owners and NQ/HQ; market demand and price thresholds do not restrict manual withdrawal.
+Nothing moves until you confirm. Leave game menus alone during a run. **Stop** prevents further actions; it cannot undo a move already sent. If the result is unclear, stop and export diagnostics from **Help** before trying again.
 
-Choose **Entnahme prüfen**, inspect the complete owner/item/quality/quantity list, then **Pausiert – jetzt entnehmen**. This explicitly confirms the displayed real transfer and that competing inventory automation has been paused. No persistent native-enable or simulation switch is required or silently enabled. Nothing moves on load, selection or preview alone. Simulation without movement is optionally available under **Einstellungen → Erweitert → Testfunktionen anzeigen**; it still navigates the selected retainers.
+## Limits
+One empty bag slot is needed per selected stack. Partial stacks also need an empty retainer slot. Prices are estimates after the configured fee—not guaranteed sales.
 
-The item **…** menu contains **Behalten** (minimum shared quantity across ordinary player bags plus captured retainers, NQ+HQ together) and withdrawal protection. Example: 100 held, 20 protected → at most 80 can be selected. Existing protected quantities remain. No selling or market listings. **STOP** stays accessible during execution; it sends no cleanup/navigation clicks. Unknown outcomes must not be blindly repeated; use **Hilfe → Diagnose** to export observations.
+Experimental third-party plugin; it may violate FFXIV terms. The new toolbar needs an in-game visual check. [Limitations](docs/KNOWN-LIMITATIONS.md) · [Changes](docs/CHANGELOG.md) · [Developer notes](https://github.com/Shintaxo/RetainerTreasureFinder/blob/main/docs/SOURCE-AUDIT.md)
 
-The former default 99-per-stack cap migrates to the game-bounded 9999 ceiling so **Alle** can select a complete stack; other custom caps remain. The actual approved quantities still require a fresh exact preview, per-slot checks and sufficient empty bag slots. This UI redesign is fixture/build tested, not visually certified inside the game.
-
-For developer loading, extract the package and register its DLL under /xlsettings → Experimental → Dev Plugin Locations. Disable the installer copy first and preserve personal configuration; never load both copies.
-
-## Performance
-Candidate evaluation used to rescan all stock once per candidate on every draw frame. It now aggregates stock once and evaluates each item-quality market once per rebuild. UI rows are cached for up to five seconds and invalidated by meaningful stock/market/policy/character/world changes; off-screen rows skip item/icon controls. Execution never treats this display cache as authority: fresh live validation remains mandatory. Internal synthetic benchmarks are not game FPS measurements; the reported 144→40 FPS drop must be re-observed on the updated client.
-
-## What the estimate means
-Estimated proceeds, not guaranteed profit. Actual seven-day sales are isolated by quality and home world. At least three plausible sale events are required; no sales in the last two days means no estimate. An event median rejects prices outside 1/4–4× the median. Lower current listings cap the price. Default assumed seller fee is 5%, configurable; acquisition costs and exact taxes are unknown. This is not a profit calculation.
-
-The market evaluator retains a conservative sale-demand heuristic for information and legacy analysis fixtures. The 0.3.0 manual inventory selection is independent of that heuristic: no price or sales-volume filter hides inventory or caps an explicitly selected quantity. Only holdings, shared protected quantities, optional per-stack cap, eligibility and execution safety limit transfers.
-
-## Inventory safety
-Reserves pool ordinary player bags and seven storage pages per captured own retainer. Duplicate owner snapshots are replaced, physical duplicate slots invalidate a snapshot. Reserve is shared across NQ/HQ, not applied independently. Unopened/stale/malformed snapshots block transfer selection, but captured rows remain visible. Excludes crystals, equipped storage, market listings, gil, armory/chocobo/shared storage; excluded stores are NOT silently counted as reserves. Tradability is checked from English game-sheet data plus live item flags/spiritbond. Crafter materials are not categorically excluded.
-
-The explicitly started Bell controller can navigate between retainers from an already-open Bell list; it never opens or approaches a Bell. Explicit selection → preview → identity-bound confirmation → one native action at a time → source AND destination reconciliation. Quantity changes, reserve changes, UI closure, retainer/character change, AutoRetainer busy/MultiMode, a full bag, timeout or unknown result stop further actions. Native return codes do not count as completion and are never blindly retried.
-
-The conservative adapter always uses an EMPTY ordinary player-bag slot, even if an existing stack has capacity. Partial quantities first need an empty retainer slot and are split; only an exactly observed split is moved. Stop cannot undo a request already sent to the game: it forbids subsequent requests and tries to observe the outstanding result. A stopped split can remain as two retainer stacks. On unknown outcome, inspect both inventories before explicitly creating a new plan.
-
-Other arbitrary plugins cannot be atomically locked. Pause other inventory automation and do not manually manipulate inventory during a transfer. AutoRetainer public read-only IPC is checked every execution tick; if installed but unresponsive, execution is blocked. No global suppression setting is changed. Allagan Tools readiness is shown only as optional status; its cached slots are never used as transfer authority.
-
-## In-game acceptance
-The original bundled 0.1.2 round is closed by user acceptance and confirmed dry-run/transfer/split receipts. This does not certify every HQ, reserve, stop or full-capacity path. New Bell callback/navigation compatibility and the UI FPS outcome cannot be established by fixtures; only those newly added client paths need a bounded check, not a repeat of the old round. See docs/INGAME-TEST.md.
-
-## Diagnostics and data
-Local configuration contains character/retainer IDs, names and captured stock to support your own account. No credentials. Universalis requests transmit only home-world and item IDs, not character identity. Data is fetched on explicit button press, one request at a time, <=1 request/sec, batches <=100, 10-minute memory cache, four bounded attempts for 429/5xx and Retry-After (waits above120sec stop the fetch and retain the full cooldown; no early retry), cancellation and response-size bound.
-
-Diagnostic export is explicit and stays in the plugin configuration directory. It contains item IDs/quality/quantities/slots, timestamps, price/volume samples, filters, state and confirmed receipts. Character/retainer identities use a new random per-export pseudonym salt (salt is not exported); no names, account IDs, buyer/seller data, credentials or whole logs. Send only the diagnostic JSON, not the personal plugin configuration. You may inspect/redact item holdings first. Remove the developer-plugin entry to unload; preserve any desired local configuration.
-
-## Build and verification
-.NET10 SDK and Dalamud.NET.Sdk15.0.0; set DALAMUD_HOME to official API15 build reference DLL directory. Run dotnet build RetainerTreasureFinder -c Release and dotnet run --project Tests -c Release. Tests link the ACTUAL plugin analysis, reserve, planner/executor and HTTP source files, with fake game IO and a tiny configuration-interface stub. Fixture success is NOT evidence of native gameplay compatibility. See docs/SOURCE-AUDIT.md, docs/INTERNAL-ACCEPTANCE.md and docs/KNOWN-LIMITATIONS.md.
-
-Original implementation is MIT (LICENSE). No code copied from the audited plugins; no third-party binaries redistributed in the test ZIP. Runtime Dalamud/FFXIVClientStructs/Lumina dependencies are supplied by the user's Dalamud installation, not by this package. Source audit documents upstream licenses; no legal guarantee about every possible derivative integration.
-
-### Bell hotfix0.2.1
-The observed English inventory Talk prompt is advanced only for the selected retainer after independent visible-text and input checks. Dynamic English Slots-filled counts are matched with a strict0..175 bound. Unknown conversations/localized decorations abort instead of guessing. No generic Talk/Yesno confirmation. The new fix is fixture/build tested, not yet observed in-game.
-
-### Dialogue observation0.2.2
-Native text is now decoded as SeString plain text with effective ancestor visibility. Original failures and count-only guard probes survive rejected restarts, so a client export can identify the failing condition without revealing names/dialogue. Incomplete text may settle within the existing timeout without dispatch. This is not a claim that the remaining live ownership rejection is fixed.
-
-### Farewell context0.2.3
-Greeting and the observed English farewell have separate exact contexts. Farewell is permitted only after the run dispatched Quit, never while opening a retainer. Selection resets greeting. Owner/character/text uniqueness, readiness, lifecycle and single-event limits remain unchanged. No general dialogue clicking or unknown farewell fallback.
-
-## 0.2.5 — sentence-independent retainer Talk
-Explicitly user-authorized: personality/localized greeting and farewell sentences are not an allowlist. Advance only for the run-selected retainer, matching speaker/character/manager/active owner and expected phase, with exactly one nonempty body and stable ready UI. Unknown phase, wrong speaker/owner, extra text or other dialogs remain blocked. Ten-retainer fixtures are not live-game validation.
+MIT licensed. Build: .NET 10, Dalamud API 15; set DALAMUD_HOME and run bash tools/build.sh.

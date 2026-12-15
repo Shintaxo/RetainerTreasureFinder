@@ -8,15 +8,15 @@ public static class Analysis {
  return (int)Math.Clamp(total-Math.Max(0,c.Reserves.GetValueOrDefault(id)),0,int.MaxValue);
  }
  public static Estimate Evaluate(Key key,Market m,Configuration c,DateTimeOffset now){
- Estimate Empty(string note)=>new(key,0,0,0,0,"Nicht ausreichend",note,m.Uploaded);
- if(m.Fetched>now.AddMinutes(5)||m.ItemId!=key.ItemId||m.Uploaded==null||m.Uploaded>now.AddMinutes(5)||now-m.Uploaded>TimeSpan.FromHours(c.MarketMaxAgeHours)||now-m.Fetched>TimeSpan.FromHours(c.MarketMaxAgeHours))return Empty("Marktdaten unbekannt/veraltet");
+ Estimate Empty(string note)=>new(key,0,0,0,0,"Insufficient",note,m.Uploaded);
+ if(m.Fetched>now.AddMinutes(5)||m.ItemId!=key.ItemId||m.Uploaded==null||m.Uploaded>now.AddMinutes(5)||now-m.Uploaded>TimeSpan.FromHours(c.MarketMaxAgeHours)||now-m.Fetched>TimeSpan.FromHours(c.MarketMaxAgeHours))return Empty("Prices unknown/outdated");
  var sales=m.Sales.Where(s=>s.Hq==key.Hq&&s.Time>=now.AddDays(-7)&&s.Time<=now&&s.Price>0&&s.Price<=999999999&&s.Quantity>0&&s.Quantity<=9999).ToList();
- if(sales.Count>0&&sales.Max(s=>s.Time)<now.AddDays(-2))return Empty("Keine jüngeren tatsächlichen Verkäufe");
- if(sales.Count<3)return Empty("Weniger als drei tatsächliche Verkäufe in 7 Tagen");
+ if(sales.Count>0&&sales.Max(s=>s.Time)<now.AddDays(-2))return Empty("No recent completed sales");
+ if(sales.Count<3)return Empty("Fewer than three sales in 7 days");
  // Event median resists single very large stacks; reject >4x or <1/4 median.
  var ordered=sales.Select(s=>s.Price).Order().ToArray();var median=ordered[ordered.Length/2];
  var robust=sales.Where(s=>s.Price>=median/4m&&s.Price<=median*4m).ToList();
- if(robust.Count<3)return Empty("Zu wenige plausible Verkäufe");
+ if(robust.Count<3)return Empty("Too few reliable sales");
  ordered=robust.Select(s=>s.Price).Order().ToArray();decimal price=ordered[ordered.Length/2];
  var listings=m.Listings.Where(l=>l.Hq==key.Hq&&l.Price>0&&l.Quantity>0).ToList();
  if(listings.Count>0)price=Math.Min(price,listings.Min(l=>(decimal)l.Price));
@@ -26,8 +26,8 @@ public static class Analysis {
  long competition=listings.Where(l=>l.Price<=price).Sum(l=>(long)l.Quantity);
  int horizon=(int)Math.Clamp(Math.Floor(daily*3*0.25),0,int.MaxValue);
  int sellable=Math.Min(Math.Max(0,c.MaximumQuantity),Math.Max(0,horizon-(int)Math.Min(competition/4,int.MaxValue)));
- var note=$"7-Tage-Sample; 3 Tage, 25% Absatzanteil; Konkurrenz {competition}; {sales.Count-robust.Count} Ausreißer"+(m.Truncated?"; Markt-Sample begrenzt (konservative Absatzannahme)":"");
- return new(key,Math.Floor(price*(decimal)(1-Math.Clamp(c.TaxRate,0,0.2))),sellable,daily,robust.Count,robust.Count>=20&&!m.Truncated?"Mittel":"Gering",note,m.Uploaded);
+ var note=$"7-day sample; competition {competition}; {sales.Count-robust.Count} outliers"+(m.Truncated?"; limited market sample":"");
+ return new(key,Math.Floor(price*(decimal)(1-Math.Clamp(c.TaxRate,0,0.2))),sellable,daily,robust.Count,robust.Count>=20&&!m.Truncated?"Medium":"Low",note,m.Uploaded);
  }
  public static List<Candidate> Candidates(IEnumerable<StockSnapshot> input,ulong character,uint world,Dictionary<uint,Market> market,Configuration c,DateTimeOffset now){
  var stocks=Unique(input,character);var rows=new List<Candidate>();
@@ -44,11 +44,11 @@ public static class Analysis {
  return rows.OrderByDescending(r=>r.Available*r.Estimate.Unit).ToList();
  }
  public static string ValidatePick(Pick pick,StockSnapshot source,StockSnapshot player,IEnumerable<StockSnapshot> all,Configuration c,DateTimeOffset now){
- if(!Fresh(source,now,c.StockMaxAgeMinutes)||!Fresh(player,now,c.StockMaxAgeMinutes)||source.Character!=player.Character||source.Owner==player.Owner)return "Bestand/Identität unsicher";
+ if(!Fresh(source,now,c.StockMaxAgeMinutes)||!Fresh(player,now,c.StockMaxAgeMinutes)||source.Character!=player.Character||source.Owner==player.Owner)return "Stock/identity uncertain";
  var slot=source.Slots.SingleOrDefault(x=>x.Container==pick.Container&&x.Slot==pick.Slot);
- if(slot==null||!slot.Eligible||slot.ItemId!=pick.Key.ItemId||slot.Hq!=pick.Key.Hq||slot.Quantity!=pick.SourceQuantity||pick.Quantity<=0||pick.Quantity>slot.Quantity||pick.Quantity>c.MaximumQuantity)return "Slot, Menge oder Filter geändert";
- if(Available(all,source.Character,pick.Key.ItemId,c,now)<pick.Quantity)return "Reserve/Bestände nicht sicher";
- if(player.Slots.Count(x=>x.ItemId!=0)>=140)return "Spielerinventar voll (sicherer Modus benötigt leeren Slot)";
+ if(slot==null||!slot.Eligible||slot.ItemId!=pick.Key.ItemId||slot.Hq!=pick.Key.Hq||slot.Quantity!=pick.SourceQuantity||pick.Quantity<=0||pick.Quantity>slot.Quantity||pick.Quantity>c.MaximumQuantity)return "Slot, quantity or settings changed";
+ if(Available(all,source.Character,pick.Key.ItemId,c,now)<pick.Quantity)return "Protected stock cannot be verified";
+ if(player.Slots.Count(x=>x.ItemId!=0)>=140)return "Player inventory full; empty slot required";
  return "";
  }
 }

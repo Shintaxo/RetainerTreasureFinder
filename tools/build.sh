@@ -5,3 +5,4 @@ cd "$(dirname "$0")/.."
 dotnet build RetainerTreasureFinder -c Release --disable-build-servers --nologo
 dotnet run --project Tests -c Release --disable-build-servers
 python3 tools/verify-package.py
+python3 tools/verify-ui.py

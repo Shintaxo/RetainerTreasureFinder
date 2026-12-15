@@ -43,7 +43,7 @@ Check(!t.Running&&fake.Moves==1&&t.Receipts.Last().Observed==20,"Whole stack ver
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var part=pick with{Quantity=5};Check(t.Start([part],true,false,1,2),"Partial quantity plan accepted");t.Tick();Check(fake.Splits==1&&fake.Moves==0,"Partial plan splits before movement");fake.CompleteSplit();t.Tick();fake.CompleteMove();t.Tick();t.Tick();Check(t.Receipts.Last().Observed==5,"Partial quantity verifies exact split and exact destination");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();t.Stop();fake.CompleteMove();t.Tick();t.Tick();Check(fake.Moves==1&&!t.Running&&t.Receipts.Last().Observed==20,"Stop observes in-flight completion without further movements");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([part],true,false,1,2);t.Tick();t.Stop();fake.CompleteSplit();t.Tick();Check(fake.Moves==0&&!t.Running,"Stop after split leaves item with retainer");
-fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();now=now.AddSeconds(9);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Status.Contains("unbekannt"),"Unknown outcome times out without retry");
+fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);t.Tick();now=now.AddSeconds(9);t.Tick();Check(!t.Running&&fake.Moves==1&&t.Status.Contains("unknown"),"Unknown outcome times out without retry");
 now=DateTimeOffset.UtcNow;
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);fake.Live=fake.Live with{Retainer=ret with{Owner=3}};t.Tick();Check(!t.Running&&fake.Moves==0,"Retainer changed before movement aborts");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick],true,false,1,2);fake.Collision=true;t.Tick();Check(!t.Running&&fake.Moves==0,"Colliding automation aborts");
@@ -65,23 +65,23 @@ fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();t.Start([pick
 var unknownOwners=Enumerable.Range(4,3).Select(i=>Snap((ulong)i) with{Updated=DateTimeOffset.MinValue}).ToList();
 var reportedShape=new[]{bags,ret}.Concat(unknownOwners).ToList();
 var coverage=InventoryCoverage.Assess(reportedShape,1,cfg,now);
-Check(coverage.KnownRetainers==4&&coverage.FreshRetainers==1&&coverage.UnknownRetainers==3&&!coverage.Ready&&coverage.BlockingReason.Contains("3 von 4"),"Reported one-of-four capture explains three unknown retainers explicitly");
+Check(coverage.KnownRetainers==4&&coverage.FreshRetainers==1&&coverage.UnknownRetainers==3&&!coverage.Ready&&coverage.BlockingReason.Contains("3 of 4"),"Reported one-of-four capture explains three unknown retainers explicitly");
 Check(Analysis.Candidates(reportedShape,1,21,new(){{10,m}},cfg,now).Count==0,"Unknown-owner coverage blocks recommendations even when market data exists");
 Check(!Analysis.Fresh(Snap(8),now,30),"Empty snapshot is unknown, never fresh authority");
 coverage=InventoryCoverage.Assess([bags,ret,ret with{Owner=2,Updated=now.AddMinutes(-1)}],1,cfg,now);
 Check(coverage.KnownRetainers==1&&coverage.FreshRetainers==1&&coverage.Ready,"Coverage deduplicates retainer owners consistently with reserve math");
 coverage=InventoryCoverage.Assess([bags,ret,ret2 with{Updated=now.AddHours(-2)}],1,cfg,now);
-Check(coverage.UnknownRetainers==0&&coverage.StaleRetainers==1&&!coverage.Ready&&coverage.BlockingReason.Contains("veraltet"),"Coverage distinguishes stale from unopened retainer");
-coverage=InventoryCoverage.Assess([ret],1,cfg,now);Check(!coverage.PlayerFresh&&!coverage.Ready&&coverage.BlockingReason.Contains("Spielerinventar"),"Coverage explains missing player inventory");
+Check(coverage.UnknownRetainers==0&&coverage.StaleRetainers==1&&!coverage.Ready&&coverage.BlockingReason.Contains("outdated"),"Coverage distinguishes stale from unopened retainer");
+coverage=InventoryCoverage.Assess([ret],1,cfg,now);Check(!coverage.PlayerFresh&&!coverage.Ready&&coverage.BlockingReason.Contains("Player inventory"),"Coverage explains missing player inventory");
 coverage=InventoryCoverage.Assess([bags],1,cfg,now);Check(coverage.KnownRetainers==0&&!coverage.Ready,"No retainer is not reported as full coverage");
-var capture=new CaptureProgress();capture.Block("Dialog/Kontextmenü offen");capture.Stabilizing();capture.Ready();
+var capture=new CaptureProgress();capture.Block("Dialog/context menu open");capture.Stabilizing();capture.Ready();
 Check(capture.Phase=="ready"&&!capture.Message.Contains("Dialog"),"Successful capture clears obsolete dialog error");
 capture.Block("Retainerfenster geschlossen");Check(capture.Phase=="blocked"&&capture.Message.Contains("geschlossen"),"Closed UI retains current capture blocker");
 fake.Reset(new(bags,ret,[2,3]));Remember(fake.Live);t=Controller();var initialStatus=t.Status;t.Stop();t.Stop();
 Check(!t.Running&&t.Phase=="idle"&&t.Status==initialStatus&&fake.Moves==0&&fake.Splits==0,"Repeated idle Stop never claims pending native action");
 t.Start([pick],true,true,1,2);var dryStatus=t.Status;t.Stop();Check(t.Status==dryStatus,"Idle Stop preserves completed dry-run result");
 t.Start([pick],true,false,1,2);t.Tick();now=now.AddSeconds(9);t.Tick();var unknownStatus=t.Status;t.Stop();
-Check(t.Status==unknownStatus&&t.Status.Contains("unbekannt")&&fake.Moves==1,"Idle Stop preserves unknown-outcome warning and never retries");now=DateTimeOffset.UtcNow;
+Check(t.Status==unknownStatus&&t.Status.Contains("unknown")&&fake.Moves==1,"Idle Stop preserves unknown-outcome warning and never retries");now=DateTimeOffset.UtcNow;
 var handler=new MockHttp();using(var api=new UniversalisClient(handler)){
  var data=await api.Fetch(21,[10],CancellationToken.None);Check(data[10].Sales[0].Hq&&data[10].Uploaded.HasValue,"API single shape, HQ history and milliseconds upload parsed");
  await api.Fetch(21,[10],CancellationToken.None);Check(handler.Count==2,"API cache suppresses duplicate requests");}
@@ -122,6 +122,8 @@ Check(WithdrawalPlan.Create(catalogue,selections,catalogueCfg,1,catalogueNow).Ow
 Check(InventoryCatalogue.Rows(catalogueCfg.Snapshots,99,21,new(),catalogueCfg,catalogueNow).Count==0,"Catalogue never exposes another character stock");
 catalogueCfg.MaximumQuantity=7;catalogue=InventoryCatalogue.Rows(catalogueCfg.Snapshots,1,21,new(),catalogueCfg,catalogueNow);Check(catalogue[0].Total==9999&&catalogue[0].Available==7,"Custom per-stack cap remains enforced without hiding full stock");
 catalogueCfg.MaximumQuantity=9999;var manyStocks=Enumerable.Range(2,10).Select(i=>cr with{Owner=(ulong)i,Slots=Enumerable.Range(0,175).Select(j=>Slot(10000+j/25,j%25,(uint)(100+j),false,99)).ToList()}).Prepend(cb).ToList();catalogueCfg.Snapshots=manyStocks;var timer=System.Diagnostics.Stopwatch.StartNew();for(int i=0;i<20;i++)catalogue=InventoryCatalogue.Rows(manyStocks,1,21,new(),catalogueCfg,catalogueNow);timer.Stop();Check(catalogue.Count==1750,"Complete catalogue keeps all ten retainers and 175 occupied slots each");Console.WriteLine($"BENCH: complete catalogue 1750 rows: {timer.Elapsed.TotalMilliseconds/20:F2} ms/rebuild; not a game FPS measurement");
+Check(LegacyCopy.Translate("Durch Quell- und Zielbestand bestätigt")=="Confirmed by source and destination inventories","Saved German success receipt displays in English without rewriting the record");
+Check(LegacyCopy.Translate("Abbruch: Aktionsausgang unbekannt; Bestände neu prüfen, keine automatische Wiederholung")=="Aborted: Outcome unknown. Check inventories; no automatic retry.","Saved unknown-outcome receipt retains its no-retry warning in English");
 BellTests.Run(Check);
 Console.WriteLine($"RESULT: {passed} checks passed; these are fixture tests, NOT in-game evidence.");
 sealed class Fake(Live initial):IGameBridge {
