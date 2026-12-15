@@ -3,8 +3,8 @@
     "Author": "Shintaxo",
     "Name": "Retainer Treasure Finder",
     "InternalName": "RetainerTreasureFinder",
-    "AssemblyVersion": "0.3.0.0",
-    "Description": "Complete captured retainer stock, checkboxes, quantities and All shortcuts, optional protected amounts and explicitly confirmed withdrawals. Redesigned UI and quantities require client validation. No selling or listings. Third-party plugins may violate FFXIV Terms of Service.",
+    "AssemblyVersion": "0.4.0.0",
+    "Description": "Scan retainers, check item values and withdraw selected quantities. No selling or listings. Experimental; third-party plugins may violate FFXIV terms.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Shintaxo/RetainerTreasureFinder",
     "Tags": [
@@ -17,14 +17,14 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Select retainer items and quantities in one clear inventory list.",
+    "Punchline": "Browse retainer stock. Choose what to withdraw.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.3.0/RetainerTreasureFinder-0.3.0.zip",
-    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.3.0/RetainerTreasureFinder-0.3.0.zip",
-    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.3.0/RetainerTreasureFinder-0.3.0.zip",
-    "LastUpdate": 1797306552,
+    "DownloadLinkInstall": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.0/RetainerTreasureFinder-0.4.0.zip",
+    "DownloadLinkUpdate": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.0/RetainerTreasureFinder-0.4.0.zip",
+    "DownloadLinkTesting": "https://github.com/Shintaxo/RetainerTreasureFinder/releases/download/v0.4.0/RetainerTreasureFinder-0.4.0.zip",
+    "LastUpdate": 1797347140,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "Changelog": "0.3.0: Complete captured stock, checkbox selection, quantities and All shortcuts. Optional Behalten protection; no ordinary Simulation/native switches. Explicit exact-plan real-transfer confirmation, fresh checks and STOP remain. 202 fixture checks and clean API15 build; new UI/live large quantities/FPS unverified. No sales or listings."
+    "Changelog": "0.4.0: Clean blue toolbar, English UI and shorter docs. Same withdrawal checks. 204 fixture tests passed; in-game visual check pending."
   }
 ]
